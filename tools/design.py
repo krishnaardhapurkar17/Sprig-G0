@@ -74,7 +74,6 @@ part(
 )
 for r, v, x, y, s, n, vert in [
     ("J2", "SWD", 21, 2.5, (362, 65), "NRST VDD GND SWDIO SWCLK", False),
-    ("J3", "EPD", 41, 6, (291, 184), "CLK MOSI CS DC RST BUSY GND EPD", True),
     ("J4", "GPIO", 24, 29, (361, 121), "PA2 PA3 GND VDD", False),
 ]:
     k = len(n.split())
@@ -92,6 +91,7 @@ for r, v, x, y, s, n, vert in [
 
 def chip(r, v, x, y, s, n, vert=False, lab=(0, -1.65)):
     mp = {
+        "10k": "Yageo RC0805FR-0710KL",
         "5k1": "Yageo RC0805FR-075K1L",
         "1k": "Yageo RC0805FR-071KL",
         "100k": "Yageo RC0805FR-07100KL",
@@ -106,7 +106,7 @@ def chip(r, v, x, y, s, n, vert=False, lab=(0, -1.65)):
         mp,
         (x, y),
         s,
-        ("LED" if r == "D1" else "Chip") + "0805" + ("V" if vert else ""),
+        ("LED" if r == "D1" else r[0]) + "0805" + ("V" if vert else ""),
         n,
         "K A" if r == "D1" else "1 2",
         label=lab,
@@ -125,10 +125,127 @@ chip("C6", "4u7", 17.5, 10, (298, 126), "VDD GND", True, (-2.25, 0))
 chip("C7", "100n", 17.3, 15.4, (350, 153), "NRST GND", True, (-2.35, 0))
 chip("R4", "1k", 17, 19.8, (96, 195), "ANODE LED")
 chip("D1", "RED", 12, 18.4, (149, 195), "GND ANODE")
-chip("R5", "100k", 36, 24, (291, 222), "CS EPD", True, (-2.3, 0))
+chip("R5", "100k", 36, 24, (362, 214), "CS EPD", True, (-2.3, 0))
+
+
+# UC8253 glass drive. J3 is rotated so its insertion side faces the right edge.
+part(
+    "J3",
+    "FH26-25S",
+    "Hirose FH26-25S-0.3SHW(05)",
+    (69, 15),
+    (290, 200),
+    "FH26",
+    "- GDR RESE VGL VGH - - GND BUSY RST DC CS CLK MOSI EPD EPD GND CORE VPP VSH PREVGH VSL PREVGL VCOM - GND",
+    "NC GDR RESE VGL VGH TSCL TSDA BS BUSY RES DC CS SCLK SDI VDDIO VCI VSS VDD VPP VSH PREVGH VSL PREVGL VCOM NC MP",
+    "passive output input passive passive passive passive input output input input input input input power_in power_in power_in passive passive passive passive passive passive passive passive passive",
+    (0, -6),
+)
+part(
+    "Q1",
+    "Si1308EDL",
+    "Vishay Si1308EDL-T1-GE3",
+    (51, 25),
+    (467, 79),
+    "SC70",
+    "GDR RESE SW",
+    "G S D",
+    "input passive passive",
+    (0, 1.95),
+)
+part(
+    "L1",
+    "10uH",
+    "Bourns SRN4018-100M",
+    (50, 20),
+    (466, 42),
+    "SRN4018",
+    "EPD SW",
+    "1 2",
+    label=(0, -2.95),
+)
+chip("R6", "10k", 46, 25, (465, 111), "GDR GND", False, (0, 1.6))
+part(
+    "R7",
+    "0R47",
+    "Yageo RL1206FR-070R47L",
+    (51, 29),
+    (516, 111),
+    "R1206",
+    "RESE GND",
+    "1 2",
+    label=(0, 1.65),
+)
+for i, (x, y, n) in enumerate(
+    [(61, 25, "FLY PREVGL"), (61, 29, "GND FLY"), (56, 20, "PREVGH SW")], 2
+):
+    part(
+        "D" + str(i),
+        "MBR0530",
+        "onsemi MBR0530T1G",
+        (x, y),
+        (522, 36 + 18 * (i - 2)),
+        "SOD123",
+        n,
+        "K A",
+        label=(0, 1.7),
+    )
+for i, (x, y, n) in enumerate(
+    [
+        (56, 25, "SW FLY"),
+        (44, 20, "EPD GND"),
+        (62, 20, "PREVGH GND"),
+        (66, 24, "VGL GND"),
+        (66, 28, "VGH GND"),
+        (58, 12.8, "EPD GND"),
+        (59, 10, "CORE GND"),
+        (55, 10, "VPP GND"),
+        (63, 10, "VSH GND"),
+        (63, 4, "VSL GND"),
+        (59, 4, "PREVGL GND"),
+        (55, 4, "VCOM GND"),
+    ],
+    8,
+):
+    big = i in (8, 9, 12)
+    part(
+        "C" + str(i),
+        "4u7 50V" if big else "1u 50V",
+        "Murata GRM31CR71H475KA12L" if big else "Murata GRM21BR71H105KA12L",
+        (x, y),
+        (438 + 47 * ((i - 8) % 3), 164 + 24 * ((i - 8) // 3)),
+        "C1206" if big else ("C0805V" if y in (4, 10) else "C0805"),
+        n,
+        "1 2",
+        label=(0, -2.25 if y in (4, 10) else 1.65),
+    )
 
 
 def pads(fp):
+    if fp == "FH26":
+        return [
+            (
+                str(i),
+                1.4 if i % 2 else -1.475,
+                round((13 - i) * 0.3, 2),
+                0.8 if i % 2 else 0.65,
+                0.3,
+                0,
+            )
+            for i in range(1, 26)
+        ] + [("MP", 1.125, t, 0.95, 0.4, 0) for t in (-4.3, 4.3)]
+    if fp == "SC70":
+        return [
+            ("1", -0.95, -0.65, 0.9, 0.4, 0),
+            ("2", -0.95, 0.65, 0.9, 0.4, 0),
+            ("3", 0.95, 0, 0.9, 0.4, 0),
+        ]
+    if fp in ("SRN4018", "R1206", "C1206", "SOD123"):
+        off, h, g = {"SRN4018": (1.525, 1.5, 3.6), "SOD123": (1.65, 0.95, 1.25)}.get(
+            fp, (1.45, 1.2, 1.8)
+        )
+        return [(str(i + 1), t, h * 0, h, g, 0) for i, t in enumerate([-off, off])]
+
     if "0805" in fp:
         return [
             (
@@ -191,8 +308,6 @@ with open("BOM.csv", "w", newline="") as f:
         p = P[refs[0]]
         w.writerow([" ".join(refs), len(refs), p[0], m, p[4].removesuffix("V")])
     w.writerow(["LCD1", 1, "3.1 inch UC8253", "Good Display GDEY031T10", "external"])
-    w.writerow(["A1", 1, "3.1 inch adapter", "Good Display DESPI-C31", "external"])
-    w.writerow(["W1", 1, "8 of 50 F-F jumpers", "Pololu 1706", "wire to labels"])
 for kind, uri in [("sym", "Sprig.kicad_sym"), ("fp", "Sprig.pretty")]:
     (H / (kind + "-lib-table")).write_text(
         f'({kind}_lib_table (version 7) (lib (name "Sprig")(type "KiCad")(uri "${{KIPRJMOD}}/{uri}")(options "")(descr "Local")))'.replace(
@@ -223,10 +338,21 @@ for x, y, t in [
     (230, 153, "06    Panel    /    SPI mode 0"),
 ]:
     note(t, x, y)
-note("J3 to DESPI-C31 by signal name. BUSY is active low.", 231, 241, 1.5)
+note("J3 direct flex  /  BS low selects 4-wire SPI.", 231, 249, 1.5)
 note("Keep ENABLE low until GPIO setup. Release bus before shutdown.", 91, 157, 1.45)
 note("C5 at U1 pins 4 and 5. All ceramic capacitors rated at least 10 V.", 25, 229, 1.5)
 note("J2 pin 2 senses target voltage. Power through J1 only.", 25, 238, 1.5)
+
+
+note("07    UC8253    /    boost and inverter", 421, 21)
+note("08    Reservoirs    /    50 V ceramics", 415, 141)
+note("D4 rectifies SW. C8 transfers charge to D2/D3 for PREVGL.", 420, 271, 1.5)
+note(
+    "All high voltage nets local to J3. Disconnect power before flex insertion.",
+    420,
+    282,
+    1.5,
+)
 
 
 def line(a, b, c, d):
@@ -236,7 +362,11 @@ def line(a, b, c, d):
 for ref, (val, mp, xy, (x, y), fp, nets, names, types, lab) in P.items():
     x, y = [round(round(v / 1.27) * 1.27, 3) for v in (x, y)]
     small = len(nets) == 2
-    name = ref[0] if small else val.replace(" ", "_")
+    name = (
+        ("Schottky" if ref[0] == "D" and ref != "D1" else ref[0])
+        if small
+        else val.replace(" ", "_")
+    )
     ids = list(dict.fromkeys(p[0] for p in pads(fp)))
     assert len(ids) == len(nets) == len(names)
     h = 2.54 if small else (len(ids) + 1) // 2 * 2.54 + 1.27
@@ -260,6 +390,21 @@ for ref, (val, mp, xy, (x, y), fp, nets, names, types, lab) in P.items():
                 + line(0, 1.5, -1, 2.5)
                 + line(1, 1.5, 0, 2.5)
             )
+    if name == "Schottky":
+        body = (
+            line(-2.54, 0, 2.54, 0)
+            + line(-1.3, -1.6, -1.3, 1.6)
+            + line(1.3, -1.6, 1.3, 1.6)
+            + line(1.3, -1.6, -1.3, 0)
+            + line(1.3, 1.6, -1.3, 0)
+            + line(-1.3, 1.6, -0.6, 1.6)
+            + line(-1.3, -1.6, -2, -1.6)
+        )
+    if name == "L":
+        body = "".join(
+            f"(arc(start {i*1.27} 0)(mid {(i+.5)*1.27} .635)(end {(i+1)*1.27} 0)(stroke(width .25)(type default))(fill(type none)))"
+            for i in range(-2, 2)
+        )
     pins = ""
     for i, (n, t, k) in enumerate(zip(nets, names, ids)):
         a = -1 if i < (len(ids) + 1) // 2 else 1
@@ -299,7 +444,7 @@ def lib(pre):
     '(kicad_symbol_lib(version 20231120)(generator "sprig")' + lib("") + ")"
 )
 (H / "Sprig.kicad_sch").write_text(
-    f'(kicad_sch(version 20231120)(generator "sprig")(uuid {root})(paper "A3")(title_block(title "Sprig G0 | USB powered EPD controller")(rev "A"))(lib_symbols{lib("Sprig:")})\n'
+    f'(kicad_sch(version 20231120)(generator "sprig")(uuid {root})(paper "A2")(title_block(title "Sprig G0 | USB powered EPD controller")(rev "B"))(lib_symbols{lib("Sprig:")})\n'
     + "\n".join(sch)
     + '(sheet_instances(path "/"(page "1"))))'
 )
@@ -310,7 +455,7 @@ j["meta"]["filename"] = pro.name
 j["board"]["design_settings"]["rules"].update(
     min_clearance=0.2,
     min_track_width=0.2,
-    min_via_diameter=0.65,
+    min_via_diameter=0.6,
     min_via_annular_width=0.15,
     min_silk_clearance=0.15,
     min_text_thickness=0.12,
@@ -350,7 +495,7 @@ B = (
         """(kicad_pcb(version 20240108)(generator "sprig")(general(thickness 1.6))(paper "A4")
 (layers(0 "F.Cu" signal)(31 "B.Cu" signal)(35 "F.Paste" user)(36 "B.SilkS" user)(37 "F.SilkS" user)(38 "B.Mask" user)(39 "F.Mask" user)(44 "Edge.Cuts" user)(46 "B.CrtYd" user)(47 "F.CrtYd" user)(49 "F.Fab" user))
 (setup(stackup(layer "F.SilkS"(type "Top Silk Screen"))(layer "F.Mask"(type "Top Solder Mask")(thickness 0.01))(layer "F.Cu"(type "copper")(thickness 0.035))(layer "dielectric 1"(type "core")(thickness 1.51)(material "FR4")(epsilon_r 4.5)(loss_tangent 0.02))(layer "B.Cu"(type "copper")(thickness 0.035))(layer "B.Mask"(type "Bottom Solder Mask")(thickness 0.01))(layer "B.SilkS"(type "Bottom Silk Screen"))(copper_finish "ENIG"))(pad_to_mask_clearance 0))
-(gr_rect(start 100 80)(end 144 112)(stroke(width 0.05)(type default))(fill none)(layer "Edge.Cuts"))"""
+(gr_rect(start 100 80)(end 173 112)(stroke(width 0.05)(type default))(fill none)(layer "Edge.Cuts"))"""
     ]
     + [net(n) for n in N]
 )
@@ -365,20 +510,30 @@ def silk(t, x, y, z=0.85, angle=0):
 
 
 silk("SPRIG  /  G0", 9, 3, 1.45)
-silk("REV A   +   3V3", 9, 5.5)
+silk("REV B   +   3V3", 9, 5.5)
 silk("RST   V   G   IO  CK", 26, 4.9)
 silk("A2  A3   G    V", 27.8, 26.7)
 silk("5V", 2.2, 28)
 silk("K", 9.5, 18.3)
 silk("SWD", 36, 2.5)
 silk("3V3 OUT", 36, 29, 1)
-silk("SPI", 41, 2.5)
-for i, t in enumerate("CK DI CS DC RT BY G V".split()):
-    silk(t, 38.4, 6 + i * 2.54)
+silk("EPD  /  25", 68, 6)
+silk("1", 71.8, 18.6)
+silk("BIAS", 42, 29)
+silk("UC8253", 46, 3, 1.2)
+silk("0.30 mm", 68, 3)
+for x, y in [(58.45, 25), (58.45, 29), (53.5, 20)]:
+    silk("K", x, y)
 ob = []
 for r, (v, m, (x, y), s, f, ns, _, _, (lx, ly)) in P.items():
     ps = pads(f)
     dims = {
+        "FH26": (-2.6, -5.2, 2.6, 5.2),
+        "SC70": (-1.6, -1.25, 1.6, 1.25),
+        "SRN4018": (-2.55, -2.4, 2.55, 2.4),
+        "C1206": (-2.35, -1.2, 2.35, 1.2),
+        "R1206": (-2.35, -1.2, 2.35, 1.2),
+        "SOD123": (-2.35, -1.1, 2.35, 1.1),
         "USB4125": (-5.37, -4.35, 5.37, 3.9),
         "TSSOP20": (-4.25, -3.65, 4.25, 3.65),
         "SOT23_5": (-2, -1.8, 2, 1.8),
@@ -420,6 +575,24 @@ for r, (v, m, (x, y), s, f, ns, _, _, (lx, ly)) in P.items():
                 else '(layers "F.Cu" "F.Paste" "F.Mask")'
             )
             t += f'\n(pad "{k}" {ty}(at {u} {w})(size {h} {g}){ls}{net(n) if board else ""})'
+        prefix = {
+            "FH26": "Hirose",
+            "USB4125": "USB_C",
+            "SRN4018": "L_Bourns",
+            "SC70": "SOT-323",
+            "SOT23_5": "SOT-23-5",
+            "TSSOP20": "TSSOP",
+            "SOD123": "D_SOD",
+            "Header5": "PinHeader_1x05",
+            "Header4": "PinHeader_1x04",
+        }.get(f, f.rstrip("V").replace("0805", "_0805").replace("1206", "_1206"))
+        (model,) = list((H / "models").glob(prefix + "*.step"))
+        angle = (
+            180
+            if f == "FH26"
+            else (-90 if f.endswith("V") or f in ("Header4", "Header5") else 0)
+        )
+        t += f'(model "${{KIPRJMOD}}/models/{model.name}"(offset(xyz 0 0 0))(scale(xyz 1 1 1))(rotate(xyz 0 0 {angle})))'
         return t + ")"
 
     (L / (f + ".kicad_mod")).write_text(foot(False))
@@ -443,9 +616,9 @@ def pt(x, y):
 
 def via(n, x, y):
     B.append(
-        f'(via(at {x+100} {y+80})(size 0.7)(drill 0.3)(layers "F.Cu" "B.Cu")(net {N[n]}))'
+        f'(via(at {x+100} {y+80})(size 0.6)(drill 0.3)(layers "F.Cu" "B.Cu")(net {N[n]}))'
     )
-    ob.append((n, x, y, 0.7, 0.7, True))
+    ob.append((n, x, y, 0.6, 0.6, True))
 
 
 def seg(n, a, b, w, z=0):
@@ -464,30 +637,85 @@ def seg(n, a, b, w, z=0):
 points = {n: [pt(x, y) for k, x, y, *_ in ob if k == n] for n in N}
 for n, x, y, w, h, dr in ob.copy():
     if n == "GND" and not dr:
-        u, v = {
-            17.3: (16.1, 16.4),
-            5: (4, 14),
-            7.85: (6.7, 13),
-            13: (14.2, 14),
-            17.5: (16.3, 11),
-            20: (18.8, y),
-            22.8: (24.3, y - 0.1),
-            11: (11, 17.2),
-            7.9: (7, 20.6),
-            10.1: (11, 20.6),
-            16: (15, 26),
-            18: (17, 29),
-            18.85: (17.7, 25),
-            24: (25.2, 25),
-            6.25: (6.25, 26.8),
-            11.75: (11.75, 26.8),
-        }[x]
-        seg(n, (x, y), (u, v), 0.32)
+        if x > 40:
+            if x > 67.5:
+                u, v = (71.6 if x > 69 else 66.0), y if x > 69 else 16.9
+            elif y in (5, 11):
+                u, v = x + 1.3, y
+            elif x == 59.35:
+                u, v = x - 1.25, y
+            else:
+                u, v = x + 1.35, y
+        else:
+            u, v = {
+                17.3: (16.1, 16.4),
+                5: (4, 14),
+                7.85: (6.7, 13),
+                13: (14.2, 14),
+                17.5: (16.3, 11),
+                20: (18.8, y),
+                22.8: (24.3, y - 0.1),
+                11: (11, 17.2),
+                7.9: (7, 20.6),
+                10.1: (11, 20.6),
+                16: (15, 26),
+                18: (17, 29),
+                18.85: (17.7, 25),
+                24: (25.2, 25),
+                6.25: (6.25, 26.8),
+                11.75: (11.75, 26.8),
+            }[x]
+        seg(n, (x, y), (u, v), 0.20 if x == 67.525 else 0.32)
         via(n, u, v)
 
 
+# Stagger vias between rows for the rear contacts.
+escapes = set()
+for i, n in enumerate(P["J3"][5][:25], 1):
+    if n.startswith("unconnected") or n == "GND":
+        continue
+    y = round(15 + (13 - i) * 0.3, 2)
+    x = 70.4 if i % 2 else 67.525
+    dest = (
+        (69.3 if i % 4 == 1 else 68.6)
+        if i % 2
+        else (53.0 if 10 <= i <= 14 else 61.8 if i == 16 else 66.3)
+    )
+    if i != 16:
+        seg(n, (x, y), (dest, y), 0.2)
+    points[n].remove(pt(x, y))
+    points[n].append(pt(dest, y))
+    if i % 2 and i != 15:
+        via(n, dest, y)
+        if 9 <= i <= 13 or i == 19:
+            ex = 51.5 if i <= 13 else 62.5
+            seg(n, (dest, y), (ex, y), 0.2, 1)
+            points[n][-1] = pt(ex, y)
+        escapes.add(points[n][-1])
+# Tie the two FPC supply contacts to the local ceramic and bring the
+# switched rail across the bus once. Keep the boost feed short.
+for a, b in [
+    ((68.6, 14.4), (68.3, 14.1)),
+    ((68.3, 14.1), (61.8, 14.1)),
+    ((61.8, 14.1), (58.3, 14.1)),
+    ((58.3, 14.1), (57, 12.8)),
+]:
+    seg("EPD", a, b, 0.20)
+points["EPD"].remove(pt(68.6, 14.4))
+points["EPD"].remove(pt(61.8, 14.1))
+# Contacts 15 and 16 join on the front copper under the connector.
+points["EPD"].remove(pt(57, 12.8))
+seg("EPD", (57, 12.8), (44, 12.8), 0.36)
+via("EPD", 44, 12.8)
+seg("EPD", (44, 12.8), (44, 18.2), 0.36, 1)
+via("EPD", 44, 18.2)
+seg("EPD", (44, 18.2), (42.55, 19.65), 0.38)
+seg("EPD", (42.55, 19.65), (42.55, 20), 0.38)
+stamps = {}
+
+
 def route(n, start, goals, w):
-    grid = np.zeros((3, 441, 321), bool)
+    grid = np.zeros((3, 731, 321), bool)
     grid[:, :8] = grid[:, -8:] = grid[:, :, :8] = grid[:, :, -8:] = True
     grid[2, :10] = grid[2, -10:] = grid[2, :, :10] = grid[2, :, -10:] = True
     for k, x, y, h, g, kind in ob:
@@ -496,28 +724,34 @@ def route(n, start, goals, w):
             h, g = h0, g0
             if n == k and (z != 2 or kind in [2, 3]):
                 continue
-            r = (0.35 if z == 2 else w / 2) + (0.23 if k != n else 0.15)
-            lo = max(0, int((x - h / 2 - r) * S))
-            hi = int((x + h / 2 + r) * S) + 1
-            l = max(0, int((y - g / 2 - r) * S))
-            u = int((y + g / 2 + r) * S) + 1
-            if kind in (2, 3):
-                r += h / 2
-                h = g = 0
-            X = np.maximum(0, abs(np.arange(lo, hi) / S - x) - h / 2)
-            Y = np.maximum(0, abs(np.arange(l, u) / S - y) - g / 2)
-            grid[z, lo:hi, l:u] |= X[:, None] ** 2 + Y**2 < r * r
+            r = (0.35 if z == 2 else w / 2) + (
+                (0.19999 if kind == 1 and h == 0.6 else 0.23) if k != n else 0.15
+            )
+            i, j = pt(x, y)
+            key = (round(x * S - i, 4), round(y * S - j, 4), h, g, r, kind)
+            if key not in stamps:
+                X, Y = key[:2]
+                a, b = math.ceil((h / 2 + r) * S + 1), math.ceil((g / 2 + r) * S + 1)
+                if kind in (2, 3):
+                    r += h / 2
+                    h = g = 0
+                dx = np.maximum(0, abs(np.arange(-a, a + 1) - X) / S - h / 2)
+                dy = np.maximum(0, abs(np.arange(-b, b + 1) - Y) / S - g / 2)
+                stamps[key] = a, b, dx[:, None] ** 2 + dy**2 < r * r
+            a, b, mask = stamps[key]
+            grid[z, i - a : i + a + 1, j - b : j + b + 1] |= mask
     sx, sy = start
     tx, ty = min(goals, key=lambda a: math.dist(a, start))
-    queue = [(0, 0, sx, sy, 0, 0, 0)]
-    dist = {(sx, sy, 0): 0}
+    zz = int(start in escapes)
+    queue = [(0, 0, sx, sy, zz, 0, 0)]
+    dist = {(sx, sy, zz): 0}
     prev = {}
     while queue:
         _, cost, x, y, z, dx, dy = heapq.heappop(queue)
         cur = x, y, z
         if cost != dist[cur]:
             continue
-        if not z and (x, y) in goals:
+        if (x, y) in goals and (not z or (x, y) in escapes):
             break
         for a, b in [
             (1, 0),
@@ -535,7 +769,7 @@ def route(n, start, goals, w):
             if grid[2 if jump else q, i, j]:
                 continue
             nc = cost + (
-                1050
+                520
                 if jump
                 else (14 if a * b else 10) + (40 if (a, b) != (dx, dy) else 0) + q * 3
             )
@@ -545,9 +779,10 @@ def route(n, start, goals, w):
                 X, Y = abs(tx - i), abs(ty - j)
                 heapq.heappush(
                     queue,
-                    (nc + 11 * max(X, Y) + 4 * min(X, Y) + q * 1000, nc, i, j, q, a, b),
+                    (nc + 14 * max(X, Y) + 4 * min(X, Y) + q * 380, nc, i, j, q, a, b),
                 )
     else:
+        print(grid[0, tx, ty], grid[zz, sx, sy], len(dist), flush=True)
         raise Exception((n, start, tx, ty))
     path = [cur]
     while cur in prev:
@@ -584,7 +819,7 @@ seg("NRST", (26, 12.925), (21, 7.925), 0.22, 1)
 seg("NRST", (21, 7.925), (21, 2.5), 0.22, 1)
 for (
     n
-) in "CC1 CC2 ANODE VDD VBUS CLK MOSI DC RST BUSY CS SWCLK SWDIO NRST ENABLE PA2 PA3 EPD VDDtail".split():
+) in "SW FLY RESE GDR VGH VGL VCOM VSL VPP VSH CORE PREVGH PREVGL CC1 CC2 ANODE VDD VBUS CLK MOSI CS DC RST BUSY SWCLK SWDIO NRST ENABLE PA2 PA3 EPD VDDtail".split():
     if n == "VDDtail":
         n = "VDD"
         todo = [points[n][0], points[n][3]]
@@ -594,18 +829,26 @@ for (
         todo = [points[n][0], points[n][-1]]
     else:
         todo = points[n].copy()
+    todo.sort(key=lambda a: a in escapes)
     tree = {todo.pop(0)}
     while todo:
         p = (
-            todo[0]
+            todo[-1]
             if n == "CS"
             else min(todo, key=lambda a: min(math.dist(a, b) for b in tree))
         )
         todo.remove(p)
-        tree.update(route(n, p, tree, dict(VDD=0.38, VBUS=0.45, EPD=0.45).get(n, 0.22)))
+        width = dict(VDD=0.38, VBUS=0.45, EPD=0.38, SW=0.45, FLY=0.4, RESE=0.32).get(
+            n, 0.22
+        )
+        if n not in ("SW", "FLY") and (p[0] > 510 or max(t[0] for t in tree) > 510):
+            width = 0.20
+        tree.update(route(n, p, tree, width))
+    print(n, flush=True)
     save()
+via("GND", 48, 17.4)
 for side in "FB":
     B.append(
-        f'(zone (net {N["GND"]})(net_name "/GND")(layer "{side}.Cu")(hatch edge 0.5)(connect_pads yes(clearance 0.25))(min_thickness 0.25)(fill yes(thermal_gap 0.3)(thermal_bridge_width 0.4))(polygon(pts(xy 100 80)(xy 144 80)(xy 144 112)(xy 100 112))))'
+        f'(zone (net {N["GND"]})(net_name "/GND")(layer "{side}.Cu")(hatch edge 0.5)(connect_pads yes(clearance 0.25))(min_thickness 0.25)(fill yes(thermal_gap 0.3)(thermal_bridge_width 0.4))(polygon(pts(xy 100 80)(xy 173 80)(xy 173 112)(xy 100 112))))'
     )
 save()

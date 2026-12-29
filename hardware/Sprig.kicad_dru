@@ -14,3 +14,6 @@
  (layer "F.Silkscreen")
  (constraint text_height (min 0.80mm))
  (constraint text_thickness (min 0.15mm)))
+(rule "Preserve zone isolation"
+ (condition "A.Type == 'Zone' || B.Type == 'Zone'")
+ (constraint clearance (min 0.25mm)))
