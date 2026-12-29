@@ -55,18 +55,32 @@ Changes from the reference include direct BS grounding, a dedicated enable-contr
 - The two [AP2112K](https://www.diodes.com/datasheet/download/AP2112.pdf) regulators share VBUS. C1 and C3 give 4.4 µF nominal direct input capacitance. C2 and C4 bypass the two outputs. Verify effective capacitance under DC bias when substituting ceramics. U2 EN is strapped high. A separate U3 avoids drawing panel pulses through U2 and allows independent shutdown at the cost of another regulator. Both still share upstream cable impedance.
 - C5 supplies the shortest high-frequency path at U1.4/5 and C6 adds 4.7 µF locally. C7 with the internal NRST pull-up filters reset. R3 holds U3 off during reset. R5 follows the switched rail, avoiding a pull-up to a live supply when the panel sleeps. The firmware releases the bus before dropping PA1.
 - For a 2 V LED drop, (3.3 − 2)/1000 gives approximately 1.3 mA. Budget 20 mA for core, LED and margin, 60 mA for the display branch and 10 mA for expansion during initial tests. These are design allowances. At 5.25 V and 60 mA, U3 dissipates about 117 mW. Measure transient current and sag. The regulator headline current is unsuitable as a continuous board rating without thermal validation.
-- Route signals primarily on top with ground pours on both sides and nearby ground vias. Short bottom crossings interrupt the return plane locally. The staggered flex breakout uses both layers. Use the native flex and slow GPIO slew. The SPI lines cross portions of the return copper, so verify them with the actual panel. The bit-banged bus trades CPU time for flexible pin placement. One binary frame would consume 9,600 bytes, so the renderer calculates each outgoing byte without a framebuffer.
+- The main display bus runs on top over uninterrupted L2 ground. Short bottom escapes reference L3 VDD. Return currents changing reference between ground and VDD rely on local bypass capacitors. Keep the GPIO slew low and check overshoot at J3 during bring-up. The bit-banged bus trades CPU time for flexible pin placement. One binary frame would consume 9,600 bytes, so the renderer calculates each outgoing byte without a framebuffer.
 
 ## Manufacturing profile
 
-Order **73 × 32 mm**, rectangular routed profile, standard JLCPCB two-layer FR-4, nominal 1.6 mm, 1 oz outer copper, green mask, white legend, ENIG, tented vias, no impedance service. KiCad models 10 µm mask / 35 µm copper / 1.51 mm core / 35 µm copper / 10 µm mask. This is a nominal model. JLCPCB controls actual dielectric and plating within its standard build.
+Order **73 x 32 mm** using [JLC04161H-7628](https://jlcpcb.com/features/4-layer-pcb), nominal 1.6 mm FR-4. See the [order settings](../fab/README.md) and [layer plots](copper.pdf).
+
+| Layer or dielectric | Thickness in mm | Function |
+|---|---:|---|
+| F.Cu | 0.035 | Components, main bus, local rails and ground pour |
+| 7628 prepreg | 0.2104 | Top to ground |
+| In1.Cu | 0.0152 | Continuous GND |
+| FR-4 core | 1.065 | Plane separation |
+| In2.Cu | 0.0152 | Continuous VDD from U2 |
+| 7628 prepreg | 0.2104 | Power to bottom |
+| B.Cu | 0.035 | Escapes, local distribution and ground pour |
+
+KiCad allows 0.0069 mm per mask to model nominal total thickness. The dielectric constant is an estimate. Fabrication tolerances apply and no controlled impedance is specified.
+
+U2 feeds the 3.3 V plane through short connections. Three VDD vias and plated header pads connect to that plane. C5 and C6 provide local charge at U1. The two outer ground pours and 58 GND vias tie into L2. Both planes are single copper regions with clearance around unrelated holes. No traces run on either inner layer. VBUS and the switched EPD output of U3 stay on the outer layers to keep the planes intact and the display supply independent. D4 is rotated 180 degrees from revision B to shorten the switch path toward C10.
 
 [Published capabilities](https://jlcpcb.com/capabilities/pcb-capabilities/) and [thickness guide](https://jlcpcb.com/blog/standard-pcb-thickness) inform the project settings and [custom rules](../hardware/Sprig.kicad_dru). Dimensions below are project limits in mm, with margin where practical.
 
 | Feature | Limit or selection |
 |---|---|
 | Track / different-net gap | 0.20 / 0.20 minimum |
-| Signal / VDD / VBUS and EPD tracks | 0.20–0.22 / 0.38 / 0.45 VBUS, 0.38 EPD trunk |
+| VBUS / EPD trunk / SW | 0.50 / 0.46 / 0.50 |
 | Copper to profile | 0.50 minimum |
 | Drill to copper / hole to hole | 0.25 / 0.25 minimum |
 | Via diameter / drill | 0.60 / 0.30 |
@@ -74,7 +88,7 @@ Order **73 × 32 mm**, rectangular routed profile, standard JLCPCB two-layer FR-
 | Mask expansion | 0, LDI 1:1 |
 | Legend height / stroke / pad clearance | 0.80 / 0.15 / 0.15 minimum |
 
-Load the ZIP into Gerber Viewer. Check for two copper layers, masks, legend, paste, one closed outline and the Excellon file. Confirm 9 header holes at 1 mm and four plated USB slots 0.6 × 1.2 mm overall. Bottom legend is intentionally empty. The ZIP targets bare-board fabrication. The placement file contains top-side positions in mm with negative Y. Vertical chip lands have their orientation built into the footprint. Reconcile library rotations, polarity and connector offsets with the assembler before ordering. The local check covers geometric rules, not all vendor CAM processing.
+Load the ZIP into Gerber Viewer. Check for four copper layers in the order above, masks, legend, paste, one closed outline and the Excellon file. Confirm 97 through vias at 0.30 mm, 9 header holes at 1 mm and four plated USB slots 0.6 × 1.2 mm overall. Bottom legend is intentionally empty. The ZIP targets bare-board fabrication. The placement file contains top-side positions in mm with negative Y. Vertical chip lands have their orientation built into the footprint. Reconcile library rotations, polarity and connector offsets with the assembler before ordering. The local check covers geometric rules, not all vendor CAM processing.
 
 ## Reference boundaries
 

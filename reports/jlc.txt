@@ -1,10 +1,20 @@
 ** Drc report for Sprig.kicad_pcb **
-** Created on 2026-12-29T13:50:43+0530 **
+** Created on 2026-12-29T18:11:42 **
+** Report includes: Errors, Warnings **
 
 ** Found 0 DRC violations **
 
 ** Found 0 unconnected pads **
 
 ** Found 0 Footprint errors **
+
+** Ignored checks **
+    - Footprint has no courtyard defined
+    - Track endpoint not centered on via
+    - Tuning profile track geometries
+    - Footprint doesn't match symbol's footprint filters
+    - PTH inside courtyard
+    - NPTH inside courtyard
+    - Footprint component type doesn't match footprint pads
 
 ** End of Report **

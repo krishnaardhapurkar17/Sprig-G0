@@ -1,1 +1,6 @@
-PASS 39 placements with local STEP + footprint files, 25 flex contacts, converter net map and fabrication ZIP with four slots
+PASS In1.Cu /GND: one contiguous fill, 2163.5 mm^2 polygon, zero signal tracks
+PASS In2.Cu /VDD: one contiguous fill, 2098.9 mm^2 polygon, zero signal tracks
+PASS /GND has 58 through vias
+PASS /VDD has 3 through vias
+PASS four copper layers in physical order, 97 via drills, nine header drills and four plated slots
+PASS 39 placements and local STEP references, D4 orientation, 25 flex contacts and bias net map
