@@ -1,0 +1,1 @@
+PASS 39 placements with local STEP + footprint files, 25 flex contacts, converter net map and fabrication ZIP with four slots

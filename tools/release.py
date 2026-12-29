@@ -16,6 +16,7 @@ with tempfile.TemporaryDirectory() as td:
         if (
             f.suffix
             in (".kicad_pcb", ".kicad_pro", ".kicad_sch", ".kicad_sym", ".pretty")
+            or f.name == "models"
             or "lib-table" in f.name
         ):
             (shutil.copytree if f.is_dir() else shutil.copy)(f, Path(td) / f.name)
@@ -56,7 +57,7 @@ with tempfile.TemporaryDirectory() as td:
     )
     files = sorted(Path(td).iterdir())
     assert len(files) >= 9
-    with zipfile.ZipFile("fab/Sprig-A.zip", "w", zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile("fab/Sprig-B.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for f in files:
             z.write(f, f.name)
 run(
