@@ -444,7 +444,7 @@ def lib(pre):
     '(kicad_symbol_lib(version 20231120)(generator "sprig")' + lib("") + ")"
 )
 (H / "Sprig.kicad_sch").write_text(
-    f'(kicad_sch(version 20231120)(generator "sprig")(uuid {root})(paper "A2")(title_block(title "Sprig G0 | USB powered EPD controller")(rev "B"))(lib_symbols{lib("Sprig:")})\n'
+    f'(kicad_sch(version 20231120)(generator "sprig")(uuid {root})(paper "A2")(title_block(title "Sprig G0 | USB powered EPD controller")(rev "C"))(lib_symbols{lib("Sprig:")})\n'
     + "\n".join(sch)
     + '(sheet_instances(path "/"(page "1"))))'
 )
@@ -492,9 +492,13 @@ def net(n):
 
 B = (
     [
-        """(kicad_pcb(version 20240108)(generator "sprig")(general(thickness 1.6))(paper "A4")
-(layers(0 "F.Cu" signal)(31 "B.Cu" signal)(35 "F.Paste" user)(36 "B.SilkS" user)(37 "F.SilkS" user)(38 "B.Mask" user)(39 "F.Mask" user)(44 "Edge.Cuts" user)(46 "B.CrtYd" user)(47 "F.CrtYd" user)(49 "F.Fab" user))
-(setup(stackup(layer "F.SilkS"(type "Top Silk Screen"))(layer "F.Mask"(type "Top Solder Mask")(thickness 0.01))(layer "F.Cu"(type "copper")(thickness 0.035))(layer "dielectric 1"(type "core")(thickness 1.51)(material "FR4")(epsilon_r 4.5)(loss_tangent 0.02))(layer "B.Cu"(type "copper")(thickness 0.035))(layer "B.Mask"(type "Bottom Solder Mask")(thickness 0.01))(layer "B.SilkS"(type "Bottom Silk Screen"))(copper_finish "ENIG"))(pad_to_mask_clearance 0))
+        """(kicad_pcb(version 20240108)(generator "sprig")(general(thickness 1.6))(paper "A4")(title_block(title "Sprig G0")(rev "C")(comment 1 "JLC04161H-7628 / 4L / 1.6 mm"))
+(layers(0 "F.Cu" signal)(1 "In1.Cu" power)(2 "In2.Cu" power)(31 "B.Cu" signal)(35 "F.Paste" user)(36 "B.SilkS" user)(37 "F.SilkS" user)(38 "B.Mask" user)(39 "F.Mask" user)(44 "Edge.Cuts" user)(46 "B.CrtYd" user)(47 "F.CrtYd" user)(49 "F.Fab" user))
+(setup(stackup(layer "F.SilkS"(type "Top Silk Screen"))(layer "F.Mask"(type "Top Solder Mask")(thickness 0.0069))(layer "F.Cu"(type "copper")(thickness 0.035))(layer "dielectric 1"(type "prepreg")(thickness 0.2104)(material "FR4 7628")(epsilon_r 4.4)(loss_tangent 0.02))
+(layer "In1.Cu"(type "copper")(thickness 0.0152))
+(layer "dielectric 2"(type "core")(thickness 1.065)(material "FR4")(epsilon_r 4.4)(loss_tangent 0.02))
+(layer "In2.Cu"(type "copper")(thickness 0.0152))
+(layer "dielectric 3"(type "prepreg")(thickness 0.2104)(material "FR4 7628")(epsilon_r 4.4)(loss_tangent 0.02))(layer "B.Cu"(type "copper")(thickness 0.035))(layer "B.Mask"(type "Bottom Solder Mask")(thickness 0.0069))(layer "B.SilkS"(type "Bottom Silk Screen"))(copper_finish "ENIG"))(pad_to_mask_clearance 0))
 (gr_rect(start 100 80)(end 173 112)(stroke(width 0.05)(type default))(fill none)(layer "Edge.Cuts"))"""
     ]
     + [net(n) for n in N]
@@ -510,7 +514,7 @@ def silk(t, x, y, z=0.85, angle=0):
 
 
 silk("SPRIG  /  G0", 9, 3, 1.45)
-silk("REV B   +   3V3", 9, 5.5)
+silk("REV C   +   4L", 9, 5.5)
 silk("RST   V   G   IO  CK", 26, 4.9)
 silk("A2  A3   G    V", 27.8, 26.7)
 silk("5V", 2.2, 28)
@@ -522,7 +526,7 @@ silk("1", 71.8, 18.6)
 silk("BIAS", 42, 29)
 silk("UC8253", 46, 3, 1.2)
 silk("0.30 mm", 68, 3)
-for x, y in [(58.45, 25), (58.45, 29), (53.5, 20)]:
+for x, y in [(58.45, 25), (58.45, 29), (58.9, 20)]:
     silk("K", x, y)
 ob = []
 for r, (v, m, (x, y), s, f, ns, _, _, (lx, ly)) in P.items():
@@ -552,15 +556,16 @@ for r, (v, m, (x, y), s, f, ns, _, _, (lx, ly)) in P.items():
     )
 
     def foot(board):
-        loc = f'(at {100+x} {80+y})(path "/{uid(r)}")' if board else ""
-        t = f'(footprint "{("Sprig:" if board else "")+f}"(version 20240108)(generator "sprig")(layer "F.Cu"){loc}(property "Reference" "{r if board else "REF**"}"(at {lx} {ly})(layer "F.SilkS"){font()})(property "Value" "{v if board else f}"(at 0 0)(layer "F.Fab") hide {font()})(attr {"through_hole" if f.startswith("Header") else "smd"})'
+        rot = 180 if board and r == "D4" else 0
+        loc = f'(at {100+x} {80+y} {rot})(path "/{uid(r)}")' if board else ""
+        t = f'(footprint "{("Sprig:" if board else "")+f}"(version 20240108)(generator "sprig")(layer "F.Cu"){loc}(property "Reference" "{r if board else "REF**"}"(at {lx} {-ly if rot else ly})(layer "F.SilkS"){font()})(property "Value" "{v if board else f}"(at 0 0)(layer "F.Fab") hide {font()})(attr {"through_hole" if f.startswith("Header") else "smd"})'
         t += f'(fp_rect(start {a} {b})(end {c} {d})(stroke(width 0.05)(type default))(fill none)(layer "F.CrtYd"))'
         if f in ["TSSOP20", "SOT23_5"]:
             t += f'(fp_circle(center {a-.1} {b+.35})(end {a+.08} {b+.35})(stroke(width 0.15)(type default))(fill solid)(layer "F.SilkS"))'
         for i, (k, u, w, h, g, dr) in enumerate(ps):
             n = ns[min(i, len(ns) - 1)]
             if board:
-                ob.append((n, x + u, y + w, h, g, bool(dr)))
+                ob.append((n, x + (-u if rot else u), y + w, h, g, bool(dr)))
             ty = (
                 (
                     "thru_hole "
@@ -574,7 +579,7 @@ for r, (v, m, (x, y), s, f, ns, _, _, (lx, ly)) in P.items():
                 if dr
                 else '(layers "F.Cu" "F.Paste" "F.Mask")'
             )
-            t += f'\n(pad "{k}" {ty}(at {u} {w})(size {h} {g}){ls}{net(n) if board else ""})'
+            t += f'\n(pad "{k}" {ty}(at {u} {w} {rot})(size {h} {g}){ls}{net(n) if board else ""})'
         prefix = {
             "FH26": "Hirose",
             "USB4125": "USB_C",
@@ -665,7 +670,7 @@ for n, x, y, w, h, dr in ob.copy():
                 6.25: (6.25, 26.8),
                 11.75: (11.75, 26.8),
             }[x]
-        seg(n, (x, y), (u, v), 0.20 if x == 67.525 else 0.32)
+        seg(n, (x, y), (u, v), 0.20 if x == 67.525 else 0.38)
         via(n, u, v)
 
 
@@ -679,7 +684,7 @@ for i, n in enumerate(P["J3"][5][:25], 1):
     dest = (
         (69.3 if i % 4 == 1 else 68.6)
         if i % 2
-        else (53.0 if 10 <= i <= 14 else 61.8 if i == 16 else 66.3)
+        else (54.0 if 10 <= i <= 14 else 61.8 if i == 16 else 66.3)
     )
     if i != 16:
         seg(n, (x, y), (dest, y), 0.2)
@@ -688,7 +693,7 @@ for i, n in enumerate(P["J3"][5][:25], 1):
     if i % 2 and i != 15:
         via(n, dest, y)
         if 9 <= i <= 13 or i == 19:
-            ex = 51.5 if i <= 13 else 62.5
+            ex = 53.0 if i <= 13 else 62.5
             seg(n, (dest, y), (ex, y), 0.2, 1)
             points[n][-1] = pt(ex, y)
         escapes.add(points[n][-1])
@@ -705,12 +710,134 @@ points["EPD"].remove(pt(68.6, 14.4))
 points["EPD"].remove(pt(61.8, 14.1))
 # Contacts 15 and 16 join on the front copper under the connector.
 points["EPD"].remove(pt(57, 12.8))
-seg("EPD", (57, 12.8), (44, 12.8), 0.36)
+seg("EPD", (57, 12.8), (44, 12.8), 0.4)
 via("EPD", 44, 12.8)
-seg("EPD", (44, 12.8), (44, 18.2), 0.36, 1)
+seg("EPD", (44, 12.8), (44, 18.2), 0.4, 1)
 via("EPD", 44, 18.2)
 seg("EPD", (44, 18.2), (42.55, 19.65), 0.38)
 seg("EPD", (42.55, 19.65), (42.55, 20), 0.38)
+
+
+def path(net, width, *coords, layer=0):
+    for a, b in zip(coords, coords[1:]):
+        seg(net, a, b, width, layer)
+
+
+# The two through-hole VDD pins already contact L3. Use local drops at
+# the LDO and each processor bypass, with C5 directly on the MCU feed.
+path("VDD", 0.5, (10.15, 12.05), (11.65, 12.05), (13, 12.05))
+via("VDD", 11.65, 12.05)
+path("VDD", 0.45, (17.5, 9), (16.15, 9))
+via("VDD", 16.15, 9)
+path(
+    "VDD",
+    0.42,
+    (18.7, 11.65),
+    (20, 11.65),
+    (20.6, 11.65),
+    (20.975, 12.025),
+    (22.8, 12.025),
+)
+via("VDD", 18.7, 11.65)
+
+# Straight display bus referenced to L2. Rear flex contacts escape
+# underneath, with the layer changes separated along the bus.
+path("CLK", 0.22, (29.2, 12.025), (31, 12.025), (32.575, 13.6), (48, 13.6))
+via("CLK", 48, 13.6)
+path("CLK", 0.2, (48, 13.6), (49.4, 15), (53, 15), layer=1)
+path(
+    "MOSI",
+    0.22,
+    (29.2, 12.675),
+    (30.95, 12.675),
+    (32.575, 14.3),
+    (50, 14.3),
+    (50.4, 14.7),
+    (54, 14.7),
+)
+path(
+    "CS",
+    0.22,
+    (29.2, 13.975),
+    (31, 13.975),
+    (31.975, 14.95),
+    (36, 14.95),
+    (49, 14.95),
+    (49.35, 15.3),
+    (54, 15.3),
+)
+via("CS", 36, 14.95)
+path("CS", 0.22, (36, 14.95), (36, 21.7), layer=1)
+via("CS", 36, 21.7)
+seg("CS", (36, 21.7), (36, 23), 0.22)
+path("DC", 0.22, (29.2, 14.625), (30.95, 14.625), (31.925, 15.6), (46, 15.6))
+via("DC", 46, 15.6)
+seg("DC", (46, 15.6), (53, 15.6), 0.2, 1)
+path(
+    "RST",
+    0.22,
+    (29.2, 15.275),
+    (30.9, 15.275),
+    (31.875, 16.25),
+    (49, 16.25),
+    (49.35, 15.9),
+    (54, 15.9),
+)
+path("BUSY", 0.22, (29.2, 15.925), (30.85, 15.925), (31.825, 16.9), (49, 16.9))
+via("BUSY", 49, 16.9)
+path("BUSY", 0.2, (49, 16.9), (49.7, 16.2), (53, 16.2), layer=1)
+
+# Ground stitching along board edges and near the converter return.
+for x, y in [
+    (2, 2),
+    (10, 2),
+    (17, 2),
+    (35, 2),
+    (43, 2),
+    (50, 2),
+    (59, 2),
+    (70, 2),
+    (2, 10),
+    (2, 20),
+    (2, 30),
+    (15, 30),
+    (33, 30),
+    (41, 30),
+    (47, 30),
+    (56, 30),
+    (70, 30),
+    (34, 11),
+    (40, 11),
+    (40, 18.5),
+    (46, 18),
+    (56.5, 22),
+    (57, 27.5),
+    (63, 22),
+]:
+    via("GND", x, y)
+# Local switching loop, sense pair and rectifier. The cathode of D4
+# faces C10, shortening the unrectified trace from L1 to its anode.
+path("SW", 0.50, (51.525, 20), (54.35, 20), (54.35, 24.8), (54.55, 25))
+path("SW", 0.50, (51.525, 20), (51.525, 24.575), (51.95, 25))
+path("PREVGH", 0.4, (57.65, 20), (61, 20))
+path("RESE", 0.36, (50.05, 25.65), (49.55, 26.15), (49.55, 29))
+seg("RESE", (50.05, 25.65), (51.15, 25.65), 0.22)
+via("RESE", 51.15, 25.65)
+path("RESE", 0.22, (51.15, 25.65), (58.8, 18), (68.6, 18), layer=1)
+path("PREVGL", 0.24, (59, 3), (60.35, 3))
+via("PREVGL", 60.35, 3)
+path("PREVGL", 0.22, (60.35, 3), (60.35, 3.75), (68.6, 12), layer=1)
+points["PREVGL"].remove(pt(59, 3))
+# Both CC resistors are immediately above the receptacle.
+for rail, contact, end in [("CC1", 8.5, 7.9), ("CC2", 9.5, 10.1)]:
+    path(rail, 0.22, (contact, 25.52), (contact, 24.1), (end, 23.5), (end, 22.6))
+# Take the gate control around L1. Use the back only for the
+# short crossover of the display feed and return to L1 copper.
+path("GDR", 0.22, (45, 25), (45, 23.75), (47.5, 23.75), (49.45, 23.75), (50.05, 24.35))
+via("GDR", 47.5, 23.75)
+seg("GDR", (47.5, 23.75), (47.5, 17.65), 0.22, 1)
+via("GDR", 47.5, 17.65)
+path("GDR", 0.22, (47.5, 17.65), (52.25, 17.65), (52.9, 18.3), (66.3, 18.3))
 stamps = {}
 
 
@@ -769,7 +896,7 @@ def route(n, start, goals, w):
             if grid[2 if jump else q, i, j]:
                 continue
             nc = cost + (
-                520
+                720
                 if jump
                 else (14 if a * b else 10) + (40 if (a, b) != (dx, dy) else 0) + q * 3
             )
@@ -779,7 +906,7 @@ def route(n, start, goals, w):
                 X, Y = abs(tx - i), abs(ty - j)
                 heapq.heappush(
                     queue,
-                    (nc + 14 * max(X, Y) + 4 * min(X, Y) + q * 380, nc, i, j, q, a, b),
+                    (nc + 12 * max(X, Y) + 4 * min(X, Y) + q * 380, nc, i, j, q, a, b),
                 )
     else:
         print(grid[0, tx, ty], grid[zz, sx, sy], len(dist), flush=True)
@@ -819,12 +946,9 @@ seg("NRST", (26, 12.925), (21, 7.925), 0.22, 1)
 seg("NRST", (21, 7.925), (21, 2.5), 0.22, 1)
 for (
     n
-) in "SW FLY RESE GDR VGH VGL VCOM VSL VPP VSH CORE PREVGH PREVGL CC1 CC2 ANODE VDD VBUS CLK MOSI CS DC RST BUSY SWCLK SWDIO NRST ENABLE PA2 PA3 EPD VDDtail".split():
-    if n == "VDDtail":
-        n = "VDD"
-        todo = [points[n][0], points[n][3]]
-    elif n == "VDD":
-        todo = [a for a in points[n] if a[1] != 290]
+) in "FLY VGH VGL VCOM VSL VPP VSH CORE PREVGH PREVGL VBUS EPD SWDIO SWCLK ANODE NRST ENABLE PA3 PA2".split():
+    if n == "PREVGH":
+        todo = [pt(61, 20), pt(69.3, 12.6)]
     elif n == "NRST":
         todo = [points[n][0], points[n][-1]]
     else:
@@ -838,17 +962,19 @@ for (
             else min(todo, key=lambda a: min(math.dist(a, b) for b in tree))
         )
         todo.remove(p)
-        width = dict(VDD=0.38, VBUS=0.45, EPD=0.38, SW=0.45, FLY=0.4, RESE=0.32).get(
-            n, 0.22
-        )
+        width = dict(VBUS=0.5, EPD=0.46, SW=0.5, FLY=0.42, RESE=0.32).get(n, 0.22)
         if n not in ("SW", "FLY") and (p[0] > 510 or max(t[0] for t in tree) > 510):
             width = 0.20
         tree.update(route(n, p, tree, width))
     print(n, flush=True)
     save()
-via("GND", 48, 17.4)
-for side in "FB":
+for layer, rail in [
+    ("F.Cu", "GND"),
+    ("In1.Cu", "GND"),
+    ("In2.Cu", "VDD"),
+    ("B.Cu", "GND"),
+]:
     B.append(
-        f'(zone (net {N["GND"]})(net_name "/GND")(layer "{side}.Cu")(hatch edge 0.5)(connect_pads yes(clearance 0.25))(min_thickness 0.25)(fill yes(thermal_gap 0.3)(thermal_bridge_width 0.4))(polygon(pts(xy 100 80)(xy 173 80)(xy 173 112)(xy 100 112))))'
+        f'(zone (net {N[rail]})(net_name "/{rail}")(layer "{layer}")(hatch edge 0.5)(connect_pads yes(clearance 0.25))(min_thickness 0.20)(fill yes(thermal_gap 0.3)(thermal_bridge_width 0.4))(polygon(pts(xy 100 80)(xy 173 80)(xy 173 112)(xy 100 112))))'
     )
 save()
