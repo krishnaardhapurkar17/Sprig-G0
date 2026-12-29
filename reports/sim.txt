@@ -1,0 +1,3 @@
+PASS busy held low, timeout, rail off, fast LED
+PASS full update, 2 x 9600 bytes, analog bus release, rail off, normal LED
+SPI image SHA256 7c4a2603348424d28c0f7aea62d3bde2c000df33c2a61fce61d0d17b931d71c9
