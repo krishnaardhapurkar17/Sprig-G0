@@ -14,7 +14,7 @@
 (text "04    Core    /    HSI16 + SWD" (at 232 36 0)(effects(font(size 2 2))(justify left)))
 (text "05    Heartbeat    /    PA0 sources current" (at 25 165 0)(effects(font(size 2 2))(justify left)))
 (text "06    Panel    /    SPI mode 0" (at 230 153 0)(effects(font(size 2 2))(justify left)))
-(text "J3 to DESPI-C02 by signal name. BUSY is active low." (at 231 241 0)(effects(font(size 1.5 1.5))(justify left)))
+(text "J3 to DESPI-C31 by signal name. BUSY is active low." (at 231 241 0)(effects(font(size 1.5 1.5))(justify left)))
 (text "Keep ENABLE low until GPIO setup. Release bus before shutdown." (at 91 157 0)(effects(font(size 1.45 1.45))(justify left)))
 (text "C5 at U1 pins 4 and 5. All ceramic capacitors rated at least 10 V." (at 25 229 0)(effects(font(size 1.5 1.5))(justify left)))
 (text "J2 pin 2 senses target voltage. Power through J1 only." (at 25 238 0)(effects(font(size 1.5 1.5))(justify left)))

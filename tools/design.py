@@ -1,0 +1,611 @@
+from pathlib import Path
+import csv, json, uuid, os
+
+os.chdir(Path(__file__).resolve().parents[1])
+H = Path("hardware")
+L = H / "Sprig.pretty"
+L.mkdir(exist_ok=True)
+
+
+def uid(key):
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, "sprig/" + key))
+
+
+root = uid("sheet")
+P = {}
+
+
+def part(ref, val, mp, xy, sch, fp, nets, names="", types="", label=(0, -2)):
+    P[ref] = (
+        val,
+        mp,
+        xy,
+        sch,
+        fp,
+        nets.split(),
+        (names or nets).split(),
+        types.split(),
+        label,
+    )
+
+
+part(
+    "J1",
+    "USB-C 5V",
+    "GCT USB4125-GF-A",
+    (9, 28.6),
+    (48, 60),
+    "USB4125",
+    "CC1 VBUS GND CC2 VBUS GND GND",
+    "CC1 VBUS GND CC2 VBUS GND Shield",
+    "passive power_out power_out passive passive passive passive",
+    (-6.7, -4),
+)
+for i, (pos, s, ns) in enumerate(
+    [
+        ((9, 13), (147, 55), "VBUS GND VBUS - VDD"),
+        ((20, 25), (147, 112), "VBUS GND ENABLE - EPD"),
+    ],
+    2,
+):
+    part(
+        "U" + str(i),
+        "AP2112K-3.3",
+        "Diodes AP2112K-3.3TRG1",
+        pos,
+        s,
+        "SOT23_5",
+        ns,
+        "IN GND EN NC OUT",
+        "power_in power_in input passive power_out",
+        (0, -2.55),
+    )
+part(
+    "U1",
+    "STM32G030F6P6",
+    "ST STM32G030F6P6",
+    (26, 13),
+    (293, 78),
+    "TSSOP20",
+    "- - - VDD GND NRST LED ENABLE PA2 PA3 BUSY RST DC CS - MOSI CLK SWDIO SWCLK -",
+    "PB7/PB8 PB9/PC14 PC15 VDD/VDDA VSS/VSSA NRST PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0/1/2/PA8 PA11 PA12 PA13 PA14/BOOT0 PB3/4/5/6",
+    "bidirectional bidirectional bidirectional power_in power_in bidirectional output output bidirectional bidirectional input output output output bidirectional output output bidirectional input bidirectional",
+    (0, -4.7),
+)
+for r, v, x, y, s, n, vert in [
+    ("J2", "SWD", 21, 2.5, (362, 65), "NRST VDD GND SWDIO SWCLK", False),
+    ("J3", "EPD", 41, 6, (291, 184), "CLK MOSI CS DC RST BUSY GND EPD", True),
+    ("J4", "GPIO", 24, 29, (361, 121), "PA2 PA3 GND VDD", False),
+]:
+    k = len(n.split())
+    part(
+        r,
+        v,
+        f"Samtec TSW-1{k:02}-07-G-S",
+        (x, y),
+        s,
+        "Header" + str(k),
+        n,
+        label=(-3, -1.7) if vert else ((0, 2.05) if r == "J4" else (-3, 0)),
+    )
+
+
+def chip(r, v, x, y, s, n, vert=False, lab=(0, -1.65)):
+    mp = {
+        "5k1": "Yageo RC0805FR-075K1L",
+        "1k": "Yageo RC0805FR-071KL",
+        "100k": "Yageo RC0805FR-07100KL",
+        "100n": "Murata GRM21BR71H104KA01L",
+        "4u7": "Murata GRM21BR61A475KA73L",
+        "2u2": "Murata GRM21BR71A225KA01L",
+        "RED": "Lite-On LTST-C170KRKT",
+    }[v]
+    part(
+        r,
+        v,
+        mp,
+        (x, y),
+        s,
+        ("LED" if r == "D1" else "Chip") + "0805" + ("V" if vert else ""),
+        n,
+        "K A" if r == "D1" else "1 2",
+        label=lab,
+    )
+
+
+chip("R1", "5k1", 7.9, 21.6, (48, 95), "GND CC1", True, (-2.3, 0))
+chip("R2", "5k1", 10.1, 21.6, (48, 114), "GND CC2", True, (2.3, 0))
+chip("C1", "2u2", 5, 13, (100, 55), "VBUS GND", True, (-2.1, 0))
+chip("C2", "4u7", 13, 13, (197, 55), "VDD GND", True, (2.1, 0))
+chip("C3", "2u2", 16, 25, (100, 112), "VBUS GND", True, (0, -2.55))
+chip("C4", "4u7", 24, 24, (197, 112), "EPD GND", True, (2.25, 0))
+chip("R3", "100k", 19, 29, (147, 142), "GND ENABLE", False, (0, 1.6))
+chip("C5", "100n", 20, 12.65, (249, 126), "VDD GND", True, (-2.35, 0))
+chip("C6", "4u7", 17.5, 10, (298, 126), "VDD GND", True, (-2.25, 0))
+chip("C7", "100n", 17.3, 15.4, (350, 153), "NRST GND", True, (-2.35, 0))
+chip("R4", "1k", 17, 19.8, (96, 195), "ANODE LED")
+chip("D1", "RED", 12, 18.4, (149, 195), "GND ANODE")
+chip("R5", "100k", 36, 24, (291, 222), "CS EPD", True, (-2.3, 0))
+
+
+def pads(fp):
+    if "0805" in fp:
+        return [
+            (
+                (str(i + 1), 0, t, 1.35, 1, 0)
+                if fp.endswith("V")
+                else (str(i + 1), t, 0, 1, 1.35, 0)
+            )
+            for i, t in enumerate([-1, 1])
+        ]
+    if fp == "USB4125":
+        return [
+            (p, x, -3.08, w, 1.2, 0)
+            for p, x, w in zip(
+                "A5 A9 A12 B5 B9 B12".split(),
+                [-0.5, 1.52, 2.75, 0.5, -1.52, -2.75],
+                [0.7, 0.76, 0.8, 0.7, 0.76, 0.8],
+            )
+        ] + [
+            ("SH", x, y, 1.1, 1.7, "oval 0.6 1.2")
+            for x in [-4.32, 4.32]
+            for y in [-3, 0.8]
+        ]
+    if fp == "SOT23_5":
+        return [
+            (str(i + 1), x, y, 1.1, 0.6, 0)
+            for i, (x, y) in enumerate(
+                [(-1.15, -0.95), (-1.15, 0), (-1.15, 0.95), (1.15, 0.95), (1.15, -0.95)]
+            )
+        ]
+    if fp == "TSSOP20":
+        return [
+            (
+                str(i + 1),
+                -3.2 if i < 10 else 3.2,
+                round(((i if i < 10 else 19 - i) - 4.5) * 0.65, 3),
+                1.5,
+                0.36,
+                0,
+            )
+            for i in range(20)
+        ]
+    return [
+        (
+            str(i + 1),
+            0 if fp == "Header8" else i * 2.54,
+            i * 2.54 if fp == "Header8" else 0,
+            1.8,
+            1.8,
+            1,
+        )
+        for i in range(int(fp[-1]))
+    ]
+
+
+with open("BOM.csv", "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["References", "Quantity", "Value", "Manufacturer and MPN", "Package"])
+    for m in dict.fromkeys(p[1] for p in P.values()):
+        refs = [r for r, p in P.items() if p[1] == m]
+        p = P[refs[0]]
+        w.writerow([" ".join(refs), len(refs), p[0], m, p[4].removesuffix("V")])
+    w.writerow(["LCD1", 1, "3.1 inch UC8253", "Good Display GDEY031T10", "external"])
+    w.writerow(["A1", 1, "3.1 inch adapter", "Good Display DESPI-C31", "external"])
+    w.writerow(["W1", 1, "8 of 50 F-F jumpers", "Pololu 1706", "wire to labels"])
+for kind, uri in [("sym", "Sprig.kicad_sym"), ("fp", "Sprig.pretty")]:
+    (H / (kind + "-lib-table")).write_text(
+        f'({kind}_lib_table (version 7) (lib (name "Sprig")(type "KiCad")(uri "${{KIPRJMOD}}/{uri}")(options "")(descr "Local")))'.replace(
+            "\\$", "$"
+        )
+    )
+
+
+def fx(sz=1.27, ext=""):
+    return f"(effects(font(size {sz} {sz})){ext})"
+
+
+sch = []
+libs = {}
+
+
+def note(t, x, y, z=2):
+    sch.append(f'(text "{t}" (at {x} {y} 0){fx(z,"(justify left)")})')
+
+
+note("SPRIG    /    G0      +      ELECTRONIC PAPER", 25, 23, 3.4)
+for x, y, t in [
+    (25, 36, "01    USB-C    /    sink only"),
+    (92, 36, "02    Logic    /    3.3 V"),
+    (92, 91, "03    Display    /    switched 3.3 V"),
+    (232, 36, "04    Core    /    HSI16 + SWD"),
+    (25, 165, "05    Heartbeat    /    PA0 sources current"),
+    (230, 153, "06    Panel    /    SPI mode 0"),
+]:
+    note(t, x, y)
+note("J3 to DESPI-C31 by signal name. BUSY is active low.", 231, 241, 1.5)
+note("Keep ENABLE low until GPIO setup. Release bus before shutdown.", 91, 157, 1.45)
+note("C5 at U1 pins 4 and 5. All ceramic capacitors rated at least 10 V.", 25, 229, 1.5)
+note("J2 pin 2 senses target voltage. Power through J1 only.", 25, 238, 1.5)
+
+
+def line(a, b, c, d):
+    return f"(polyline(pts(xy {a} {b})(xy {c} {d}))(stroke(width 0.3)(type default))(fill(type none)))"
+
+
+for ref, (val, mp, xy, (x, y), fp, nets, names, types, lab) in P.items():
+    x, y = [round(round(v / 1.27) * 1.27, 3) for v in (x, y)]
+    small = len(nets) == 2
+    name = ref[0] if small else val.replace(" ", "_")
+    ids = list(dict.fromkeys(p[0] for p in pads(fp)))
+    assert len(ids) == len(nets) == len(names)
+    h = 2.54 if small else (len(ids) + 1) // 2 * 2.54 + 1.27
+    d = 2.54 if small else 11.43
+    body = f"(rectangle(start {-d} {h})(end {d} {-h})(stroke(width 0.3)(type default))(fill(type background)))"
+    if small:
+        body = f"(rectangle(start -2.54 1.016)(end 2.54 -1.016)(stroke(width 0.3)(type default))(fill(type none)))"
+        if ref[0] == "C":
+            body = (
+                line(-2.54, 0, -0.6, 0)
+                + line(0.6, 0, 2.54, 0)
+                + "".join(line(i, -2, i, 2) for i in [-0.6, 0.6])
+            )
+        if ref == "D1":
+            body = (
+                line(-2.54, 0, 2.54, 0)
+                + line(-1.3, -1.6, -1.3, 1.6)
+                + line(1.3, -1.6, 1.3, 1.6)
+                + line(1.3, -1.6, -1.3, 0)
+                + line(1.3, 1.6, -1.3, 0)
+                + line(0, 1.5, -1, 2.5)
+                + line(1, 1.5, 0, 2.5)
+            )
+    pins = ""
+    for i, (n, t, k) in enumerate(zip(nets, names, ids)):
+        a = -1 if i < (len(ids) + 1) // 2 else 1
+        px = a * (d + 2.54)
+        py = (
+            0
+            if small
+            else round(h - 3.81 - 5.08 * (i if a == -1 else len(ids) - 1 - i), 3)
+        )
+        pins += f'(pin {types[i] if types else "passive"} line(at {px} {py} {0 if a<0 else 180})(length 2.54)(name "{t}" {fx(1.1)})(number "{k}" {fx(1)}))'
+        X = round(x + px, 3)
+        Y = round(y - py, 3)
+        b = round(X + a * 3.81, 3)
+        if n == "-":
+            sch.append(f'(no_connect(at {X} {Y})(uuid {uid(ref+k+"nc")}))')
+        else:
+            sch.append(
+                f'(wire(pts(xy {X} {Y})(xy {b} {Y}))(stroke(width 0)(type default))(uuid {uid(ref+k+"w")}))(label "{n}"(at {b} {Y} {180 if a<0 else 0}){fx(1.2,"(justify "+("right" if a<0 else "left")+" bottom)")}(uuid {uid(ref+k+"l")}))'
+            )
+    hide = "(pin_numbers hide)(pin_names hide)" if small else "(pin_names(offset 1))"
+    libs[name] = (
+        f'{hide}(in_bom yes)(on_board yes)(property "Reference" "{ref[0]}"(at 0 {h+2} 0){fx()})(property "Value" "{name}"(at 0 {-h-2} 0){fx()})(symbol "{name}_1_1"{body}{pins})'
+    )
+    ins = f'(symbol(lib_id "Sprig:{name}")(at {x} {y} 0)(unit 1)(in_bom yes)(on_board yes)(uuid {uid(ref)})(property "Reference" "{ref}"(at {x} {y-h-2} 0){fx()})(property "Value" "{val}"(at {x} {y+h+2} 0){fx()})(property "Footprint" "Sprig:{fp}"(at {x} {y} 0){fx(1,"(hide yes)")})'
+    sch.append(
+        ins
+        + "".join(f'(pin "{k}"(uuid {uid(ref+k+"p")}))' for k in ids)
+        + f'(instances(project "Sprig"(path "/{root}"(reference "{ref}")(unit 1)))))'
+    )
+
+
+def lib(pre):
+    return "\n".join(f'(symbol "{pre}{n}" {s})' for n, s in libs.items())
+
+
+(H / "Sprig.kicad_sym").write_text(
+    '(kicad_symbol_lib(version 20231120)(generator "sprig")' + lib("") + ")"
+)
+(H / "Sprig.kicad_sch").write_text(
+    f'(kicad_sch(version 20231120)(generator "sprig")(uuid {root})(paper "A3")(title_block(title "Sprig G0 | USB powered EPD controller")(rev "A"))(lib_symbols{lib("Sprig:")})\n'
+    + "\n".join(sch)
+    + '(sheet_instances(path "/"(page "1"))))'
+)
+
+pro = H / "Sprig.kicad_pro"
+j = json.loads(pro.read_text())
+j["meta"]["filename"] = pro.name
+j["board"]["design_settings"]["rules"].update(
+    min_clearance=0.2,
+    min_track_width=0.2,
+    min_via_diameter=0.65,
+    min_via_annular_width=0.15,
+    min_silk_clearance=0.15,
+    min_text_thickness=0.12,
+    min_hole_clearance=0.25,
+)
+pro.write_text(json.dumps(j, indent=2))
+N = {
+    n: i + 1
+    for i, n in enumerate(sorted({n for p in P.values() for n in p[5]} - {"-"}))
+}
+for r, p in P.items():
+    for i, n in enumerate(p[5]):
+        if n == "-":
+            k = (
+                "unconnected-("
+                + r
+                + "-"
+                + p[6][i].replace("/", "{slash}")
+                + "-Pad"
+                + str(i + 1)
+                + ")"
+            )
+            p[5][i] = k
+            N[k] = len(N) + 1
+
+
+def net(n):
+    return (
+        f'(net {N[n]} "{n if n.startswith("unconnected") else "/"+n}")'
+        if n != "-"
+        else ""
+    )
+
+
+B = (
+    [
+        """(kicad_pcb(version 20240108)(generator "sprig")(general(thickness 1.6))(paper "A4")
+(layers(0 "F.Cu" signal)(31 "B.Cu" signal)(35 "F.Paste" user)(36 "B.SilkS" user)(37 "F.SilkS" user)(38 "B.Mask" user)(39 "F.Mask" user)(44 "Edge.Cuts" user)(46 "B.CrtYd" user)(47 "F.CrtYd" user)(49 "F.Fab" user))
+(setup(stackup(layer "F.SilkS"(type "Top Silk Screen"))(layer "F.Mask"(type "Top Solder Mask")(thickness 0.01))(layer "F.Cu"(type "copper")(thickness 0.035))(layer "dielectric 1"(type "core")(thickness 1.51)(material "FR4")(epsilon_r 4.5)(loss_tangent 0.02))(layer "B.Cu"(type "copper")(thickness 0.035))(layer "B.Mask"(type "Bottom Solder Mask")(thickness 0.01))(layer "B.SilkS"(type "Bottom Silk Screen"))(copper_finish "ENIG"))(pad_to_mask_clearance 0))
+(gr_rect(start 100 80)(end 144 112)(stroke(width 0.05)(type default))(fill none)(layer "Edge.Cuts"))"""
+    ]
+    + [net(n) for n in N]
+)
+
+
+def font(z=0.85):
+    return f"(effects(font(size {z} {z})(thickness 0.15)))"
+
+
+def silk(t, x, y, z=0.85, angle=0):
+    B.append(f'(gr_text "{t}"(at {100+x} {80+y} {angle})(layer "F.SilkS"){font(z)})')
+
+
+silk("SPRIG  /  G0", 9, 3, 1.45)
+silk("REV A   +   3V3", 9, 5.5)
+silk("RST   V   G   IO  CK", 26, 4.9)
+silk("A2  A3   G    V", 27.8, 26.7)
+silk("5V", 2.2, 28)
+silk("K", 9.5, 18.3)
+silk("SWD", 36, 2.5)
+silk("3V3 OUT", 36, 29, 1)
+silk("SPI", 41, 2.5)
+for i, t in enumerate("CK DI CS DC RT BY G V".split()):
+    silk(t, 38.4, 6 + i * 2.54)
+ob = []
+for r, (v, m, (x, y), s, f, ns, _, _, (lx, ly)) in P.items():
+    ps = pads(f)
+    dims = {
+        "USB4125": (-5.37, -4.35, 5.37, 3.9),
+        "TSSOP20": (-4.25, -3.65, 4.25, 3.65),
+        "SOT23_5": (-2, -1.8, 2, 1.8),
+    }
+    a, b, c, d = dims.get(
+        f,
+        (
+            (-1.55, -1.55, ps[-1][1] + 1.55, ps[-1][2] + 1.55)
+            if f.startswith("Header")
+            else (
+                (-0.95, -1.75, 0.95, 1.75)
+                if f.endswith("V")
+                else (-1.75, -0.95, 1.75, 0.95)
+            )
+        ),
+    )
+
+    def foot(board):
+        loc = f'(at {100+x} {80+y})(path "/{uid(r)}")' if board else ""
+        t = f'(footprint "{("Sprig:" if board else "")+f}"(version 20240108)(generator "sprig")(layer "F.Cu"){loc}(property "Reference" "{r if board else "REF**"}"(at {lx} {ly})(layer "F.SilkS"){font()})(property "Value" "{v if board else f}"(at 0 0)(layer "F.Fab") hide {font()})(attr {"through_hole" if f.startswith("Header") else "smd"})'
+        t += f'(fp_rect(start {a} {b})(end {c} {d})(stroke(width 0.05)(type default))(fill none)(layer "F.CrtYd"))'
+        if f in ["TSSOP20", "SOT23_5"]:
+            t += f'(fp_circle(center {a-.1} {b+.35})(end {a+.08} {b+.35})(stroke(width 0.15)(type default))(fill solid)(layer "F.SilkS"))'
+        for i, (k, u, w, h, g, dr) in enumerate(ps):
+            n = ns[min(i, len(ns) - 1)]
+            if board:
+                ob.append((n, x + u, y + w, h, g, bool(dr)))
+            ty = (
+                (
+                    "thru_hole "
+                    + ("oval" if dr != 1 else ("rect" if i == 0 else "circle"))
+                )
+                if dr
+                else "smd rect"
+            )
+            ls = (
+                f'(drill {dr})(layers "*.Cu" "*.Mask")'
+                if dr
+                else '(layers "F.Cu" "F.Paste" "F.Mask")'
+            )
+            t += f'\n(pad "{k}" {ty}(at {u} {w})(size {h} {g}){ls}{net(n) if board else ""})'
+        return t + ")"
+
+    (L / (f + ".kicad_mod")).write_text(foot(False))
+    B.append(foot(True))
+
+
+def save():
+    (H / "Sprig.kicad_pcb").write_text("\n".join(B) + ")")
+
+
+save()
+
+import numpy as np, heapq, math
+
+S = 10
+
+
+def pt(x, y):
+    return round(x * S), round(y * S)
+
+
+def via(n, x, y):
+    B.append(
+        f'(via(at {x+100} {y+80})(size 0.7)(drill 0.3)(layers "F.Cu" "B.Cu")(net {N[n]}))'
+    )
+    ob.append((n, x, y, 0.7, 0.7, True))
+
+
+def seg(n, a, b, w, z=0):
+    if a == b:
+        return
+    x, y = a
+    u, v = b
+    B.append(
+        f'(segment(start {100+x} {80+y})(end {100+u} {80+v})(width {w})(layer "{"B" if z else "F"}.Cu")(net {N[n]}))'
+    )
+    for i in range(1 + round(math.dist(a, b) * 9)):
+        t = i / max(1, round(math.dist(a, b) * 9))
+        ob.append((n, x + t * (u - x), y + t * (v - y), w, w, 2 if z else 3))
+
+
+points = {n: [pt(x, y) for k, x, y, *_ in ob if k == n] for n in N}
+for n, x, y, w, h, dr in ob.copy():
+    if n == "GND" and not dr:
+        u, v = {
+            17.3: (16.1, 16.4),
+            5: (4, 14),
+            7.85: (6.7, 13),
+            13: (14.2, 14),
+            17.5: (16.3, 11),
+            20: (18.8, y),
+            22.8: (24.3, y - 0.1),
+            11: (11, 17.2),
+            7.9: (7, 20.6),
+            10.1: (11, 20.6),
+            16: (15, 26),
+            18: (17, 29),
+            18.85: (17.7, 25),
+            24: (25.2, 25),
+            6.25: (6.25, 26.8),
+            11.75: (11.75, 26.8),
+        }[x]
+        seg(n, (x, y), (u, v), 0.32)
+        via(n, u, v)
+
+
+def route(n, start, goals, w):
+    grid = np.zeros((3, 441, 321), bool)
+    grid[:, :8] = grid[:, -8:] = grid[:, :, :8] = grid[:, :, -8:] = True
+    grid[2, :10] = grid[2, -10:] = grid[2, :, :10] = grid[2, :, -10:] = True
+    for k, x, y, h, g, kind in ob:
+        h0, g0 = h, g
+        for z in ([0, 1, 2] if kind == 1 else [int(kind == 2), 2]):
+            h, g = h0, g0
+            if n == k and (z != 2 or kind in [2, 3]):
+                continue
+            r = (0.35 if z == 2 else w / 2) + (0.23 if k != n else 0.15)
+            lo = max(0, int((x - h / 2 - r) * S))
+            hi = int((x + h / 2 + r) * S) + 1
+            l = max(0, int((y - g / 2 - r) * S))
+            u = int((y + g / 2 + r) * S) + 1
+            if kind in (2, 3):
+                r += h / 2
+                h = g = 0
+            X = np.maximum(0, abs(np.arange(lo, hi) / S - x) - h / 2)
+            Y = np.maximum(0, abs(np.arange(l, u) / S - y) - g / 2)
+            grid[z, lo:hi, l:u] |= X[:, None] ** 2 + Y**2 < r * r
+    sx, sy = start
+    tx, ty = min(goals, key=lambda a: math.dist(a, start))
+    queue = [(0, 0, sx, sy, 0, 0, 0)]
+    dist = {(sx, sy, 0): 0}
+    prev = {}
+    while queue:
+        _, cost, x, y, z, dx, dy = heapq.heappop(queue)
+        cur = x, y, z
+        if cost != dist[cur]:
+            continue
+        if not z and (x, y) in goals:
+            break
+        for a, b in [
+            (1, 0),
+            (0, 1),
+            (-1, 0),
+            (0, -1),
+            (1, 1),
+            (1, -1),
+            (-1, 1),
+            (-1, -1),
+            (0, 0),
+        ]:
+            jump = a == b == 0
+            i, j, q = x + a, y + b, z ^ int(jump)
+            if grid[2 if jump else q, i, j]:
+                continue
+            nc = cost + (
+                1050
+                if jump
+                else (14 if a * b else 10) + (40 if (a, b) != (dx, dy) else 0) + q * 3
+            )
+            if nc < dist.get((i, j, q), 999999):
+                dist[i, j, q] = nc
+                prev[i, j, q] = cur
+                X, Y = abs(tx - i), abs(ty - j)
+                heapq.heappush(
+                    queue,
+                    (nc + 11 * max(X, Y) + 4 * min(X, Y) + q * 1000, nc, i, j, q, a, b),
+                )
+    else:
+        raise Exception((n, start, tx, ty))
+    path = [cur]
+    while cur in prev:
+        cur = prev[cur]
+        path.append(cur)
+
+    def delta(a, b):
+        return tuple(i - j for i, j in zip(a, b))
+
+    last = path[0]
+    for i, t in enumerate(path[1:], 1):
+        if i + 1 < len(path) and delta(t, path[i - 1]) == delta(path[i + 1], t):
+            continue
+        x, y, z = last
+        u, v, q = t
+        if q != z:
+            via(n, x / S, y / S)
+        else:
+            seg(n, (x / S, y / S), (u / S, v / S), w, z)
+        last = t
+    return {(x, y) for x, y, z in path if not z}
+
+
+seg("LED", (22.8, 14), (24.6, 14), 0.22)
+via("LED", 24.6, 14)
+seg("LED", (24.6, 14), (19.2, 19.4), 0.22, 1)
+seg("LED", (19.2, 19.4), (19.2, 19.8), 0.22, 1)
+via("LED", 19.2, 19.8)
+seg("LED", (19.2, 19.8), (18, 19.8), 0.22)
+seg("NRST", (22.8, 13.325), (25.6, 13.325), 0.22)
+seg("NRST", (25.6, 13.325), (26, 12.925), 0.22)
+via("NRST", 26, 12.925)
+seg("NRST", (26, 12.925), (21, 7.925), 0.22, 1)
+seg("NRST", (21, 7.925), (21, 2.5), 0.22, 1)
+for (
+    n
+) in "CC1 CC2 ANODE VDD VBUS CLK MOSI DC RST BUSY CS SWCLK SWDIO NRST ENABLE PA2 PA3 EPD VDDtail".split():
+    if n == "VDDtail":
+        n = "VDD"
+        todo = [points[n][0], points[n][3]]
+    elif n == "VDD":
+        todo = [a for a in points[n] if a[1] != 290]
+    elif n == "NRST":
+        todo = [points[n][0], points[n][-1]]
+    else:
+        todo = points[n].copy()
+    tree = {todo.pop(0)}
+    while todo:
+        p = (
+            todo[0]
+            if n == "CS"
+            else min(todo, key=lambda a: min(math.dist(a, b) for b in tree))
+        )
+        todo.remove(p)
+        tree.update(route(n, p, tree, dict(VDD=0.38, VBUS=0.45, EPD=0.45).get(n, 0.22)))
+    save()
+for side in "FB":
+    B.append(
+        f'(zone (net {N["GND"]})(net_name "/GND")(layer "{side}.Cu")(hatch edge 0.5)(connect_pads yes(clearance 0.25))(min_thickness 0.25)(fill yes(thermal_gap 0.3)(thermal_bridge_width 0.4))(polygon(pts(xy 100 80)(xy 144 80)(xy 144 112)(xy 100 112))))'
+    )
+save()

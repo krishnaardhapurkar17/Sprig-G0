@@ -13,5 +13,5 @@ C5 C7,2,100n,Murata GRM21BR71H104KA01L,Chip0805
 R4,1,1k,Yageo RC0805FR-071KL,Chip0805
 D1,1,RED,Lite-On LTST-C170KRKT,LED0805
 LCD1,1,3.1 inch UC8253,Good Display GDEY031T10,external
-A1,1,24 pin adapter,Good Display DESPI-C02,external
-W1,1,8 individual jumpers,Pololu 1706 (verify ends to adapter),wire to labels
+A1,1,3.1 inch adapter,Good Display DESPI-C31,external
+W1,1,8 of 50 F-F jumpers,Pololu 1706,wire to labels
