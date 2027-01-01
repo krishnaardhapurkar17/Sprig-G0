@@ -34,7 +34,7 @@ python tools/release.py
 
 The [ELF](firmware/sprig.elf) and [binary](firmware/sprig.bin) are included. Unicorn runs the linked code using simulated status registers, GPIO inputs and wakeups. The tests verify byte order, image hash, power shutdown, LED cadence, button behavior and watchdog reset handling. They cannot establish actual peripheral timing, current or optical performance.
 
-The editable CAD files are authoritative. The release script refills and saves copper, checks ERC and DRC, plots fabrication and assembly files, creates the render and STEP, and verifies the results. The separate NumPy layout generator in tools/design.py overwrites manual CAD edits. Use it only in a disposable checkout followed by the release script. See [model credits](hardware/models/README.md).
+The editable CAD files are authoritative. The release script refills and saves copper, checks ERC and DRC, plots fabrication and assembly files, creates the render and STEP, and verifies the results. The schematic and PCB routing were generated with a development script. The packaged KiCad files can be edited and checked directly. See [model credits](hardware/models/README.md).
 
 [GitHub Actions](.github/workflows/verify.yml) checks pushes to main and pull requests. A rev-* tag also publishes a prototype release after successful checks. Regenerate the outputs locally and review them before tagging.
 
