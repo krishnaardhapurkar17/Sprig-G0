@@ -1,3 +1,6 @@
-PASS busy held low, timeout, rail off, fast LED
-PASS full update, 2 x 9600 bytes, analog bus release, rail off, normal LED
-SPI image SHA256 7c4a2603348424d28c0f7aea62d3bde2c000df33c2a61fce61d0d17b931d71c9
+PASS low | SPI1 writes 0 | UART ['GDEY031T10 refresh', 'BUSY timeout'] | EPD off | WFI
+PASS ok | SPI1 writes 19212 | UART ['GDEY031T10 refresh', 'BUSY cycle OK'] | EPD off | WFI
+PASS high | SPI1 writes 19209 | UART ['GDEY031T10 refresh', 'BUSY timeout'] | EPD off | WFI
+PASS refresh_timeout | SPI1 writes 19209 | UART ['GDEY031T10 refresh', 'BUSY timeout'] | EPD off | WFI
+PASS button | SPI1 writes 38424 | UART ['GDEY031T10 refresh', 'BUSY cycle OK', 'GDEY031T10 refresh', 'BUSY cycle OK'] | EPD off | WFI
+PASS watchdog | SPI1 writes 0 | UART ['Watchdog reset, press USER'] | EPD off | WFI
