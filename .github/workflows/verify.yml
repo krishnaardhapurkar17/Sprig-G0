@@ -1,0 +1,65 @@
+name: Verify Sprig
+on:
+  push:
+    branches: [main]
+    tags: ['rev-*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install compiler and simulator
+        run: |
+          pip install ziglang==0.13.0 unicorn==2.1.4 pillow sexpdata==1.0.2
+          echo "ZIG=$(python -c 'import ziglang,pathlib;print(pathlib.Path(ziglang.__file__).parent/"zig")')" >> "$GITHUB_ENV"
+      - name: Check committed manufacturing files and build firmware
+        run: |
+          python tools/check_board.py
+          python firmware/build.py
+          python tools/sim.py
+      - name: Run KiCad ERC, base DRC and custom DRC with parity
+        run: |
+          mkdir -p /tmp/sprig-check
+          cp -r hardware /tmp/sprig-check/base
+          rm /tmp/sprig-check/base/Sprig.kicad_dru
+          run_kicad() {
+            docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work" -v /tmp/sprig-check:/check -w /work --entrypoint kicad-cli kicad/kicad:10.0.6 "$@"
+          }
+          run_kicad sch erc --exit-code-violations -o reports/erc.txt hardware/Sprig.kicad_sch
+          run_kicad pcb drc --refill-zones --schematic-parity --all-track-errors --exit-code-violations -o reports/drc.txt /check/base/Sprig.kicad_pcb
+          run_kicad pcb drc --refill-zones --schematic-parity --all-track-errors --exit-code-violations -o reports/jlc.txt hardware/Sprig.kicad_pcb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sprig-verified
+          path: |
+            reports/
+            firmware/sprig.bin
+            firmware/sprig.elf
+            fab/
+            BOM.csv
+  release:
+    if: startsWith(github.ref, 'refs/tags/rev-')
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sprig-verified
+          path: verified
+      - name: Publish checked tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git archive --prefix=Sprig-G0/ --format zip -o Sprig-G0.zip HEAD
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --title "Sprig G0 $GITHUB_REF_NAME" --notes-file docs/release.md Sprig-G0.zip verified/fab/*.zip verified/fab/*.csv verified/BOM.csv verified/firmware/sprig.bin docs/assembly.pdf docs/schematic.pdf

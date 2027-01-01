@@ -1,6 +1,7 @@
-PASS In1.Cu /GND: one contiguous fill, 2163.5 mm^2 polygon, zero signal tracks
-PASS In2.Cu /VDD: one contiguous fill, 2098.9 mm^2 polygon, zero signal tracks
-PASS /GND has 58 through vias
+PASS In1.Cu /GND: one contiguous fill, 2550.6 mm^2 polygon, zero signal tracks
+PASS In2.Cu /VDD: one contiguous fill, 2477.4 mm^2 polygon, zero signal tracks
+PASS /GND has 67 through vias
 PASS /VDD has 3 through vias
-PASS four copper layers in physical order, 97 via drills, nine header drills and four plated slots
-PASS 39 placements and local STEP references, D4 orientation, 25 flex contacts and bias net map
+PASS branch links, input protection, SPI1, UART2, buttons, 14 probes, four routed holes and three fiducials
+PASS four copper layers in physical order, 110 via drills, nine header drills and four plated slots
+PASS 47 placements and local STEP references, D4 orientation, 25 flex contacts and bias net map

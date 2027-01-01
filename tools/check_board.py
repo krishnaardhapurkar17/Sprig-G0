@@ -18,8 +18,22 @@ board = sex.loads((root / "Sprig.kicad_pcb").read_text())
 footprints = children(board, "footprint")
 refs = {children(f, "property")[0][2]: f for f in footprints}
 positions = {row["Ref"] for row in csv.DictReader(open("fab/placement.csv"))}
-assert set(refs) == positions and len(refs) == 39
+assert len(refs) == 61
+assert (
+    set(refs) == positions | {f"TP{i}" for i in range(1, 15)} and len(positions) == 47
+)
+assert (
+    len([a for a in children(board, "gr_circle") if field(a, "layer") == "Edge.Cuts"])
+    == 4
+)
+assert (
+    len([a for a in children(board, "gr_circle") if field(a, "layer") == "F.Mask"]) == 3
+)
 for f in footprints:
+    if field(f, "property") == "Reference" and children(f, "property")[0][2].startswith(
+        "TP"
+    ):
+        continue
     model = field(f, "model")
     assert model.startswith("${KIPRJMOD}/models/")
     assert (root / "models" / Path(model).name).read_bytes().startswith(b"ISO-10303-21")
@@ -83,9 +97,9 @@ for layer, rail in planes.items():
     xy = [a[1:] for a in children(children(polygon, "pts")[0], "xy")]
     area = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(xy, xy[1:] + xy[:1]))) / 2
     # Exclude the specified 0.50 mm copper setback along each edge.
-    for coords, extent in zip(zip(*xy), (72, 31)):
+    for coords, extent in zip(zip(*xy), (86, 31)):
         assert abs(max(coords) - min(coords) - extent) < 0.01
-    assert area > 0.90 * 72 * 31
+    assert area > 0.90 * 86 * 31
     messages.append(
         f"PASS {layer} {rail}: one contiguous fill, {area:.1f} mm^2 polygon, zero signal tracks"
     )
@@ -106,14 +120,37 @@ assert (
     % 360
     == 180
 )
-check("U2", "VBUS GND VBUS - VDD")
-check("U3", "VBUS GND ENABLE - EPD")
+check("U2", "VIN_M GND VIN_M - VDD")
+check("U3", "VIN_E GND ENABLE - EPD")
 check("C5", "VDD GND")
-with zipfile.ZipFile("fab/Sprig-C.zip") as z:
+check(
+    "U1",
+    "- - USER VDD GND NRST LED ENABLE PA2 PA3 BUSY CLK DC MOSI - CS RST SWDIO SWCLK -",
+)
+for r, ns in {
+    "F1": "USB5 VBUS",
+    "R8": "VBUS VIN_M",
+    "R9": "VBUS VIN_E",
+    "SW1": "NRST GND",
+    "SW2": "USER GND",
+    "D5": "USB5 GND",
+    "D6": "GND CC1",
+    "D7": "CC2 GND",
+    "J4": "PA2 PA3 GND VDD",
+}.items():
+    check(r, ns)
+for i, n in enumerate(
+    "VBUS VDD EPD GND GND NRST CLK MOSI BUSY GDR RESE PREVGH PREVGL VCOM".split(), 1
+):
+    check(f"TP{i}", n)
+messages.append(
+    "PASS branch links, input protection, SPI1, UART2, buttons, 14 probes, four routed holes and three fiducials"
+)
+with zipfile.ZipFile("fab/Sprig-D.zip") as z:
     assert z.testzip() is None
     job = json.loads(z.read("Sprig-job.gbrjob"))
     assert job["GeneralSpecs"]["LayerNumber"] == 4
-    assert job["GeneralSpecs"]["ProjectId"]["Revision"] == "C"
+    assert job["GeneralSpecs"]["ProjectId"]["Revision"] == "D"
     for suffix, tag in [
         ("F_Cu.gtl", "L1,Top"),
         ("In1_Cu.g1", "L2,Inr"),
@@ -135,7 +172,7 @@ with zipfile.ZipFile("fab/Sprig-C.zip") as z:
         f"PASS four copper layers in physical order, {len(vias)} via drills, nine header drills and four plated slots"
     )
 messages.append(
-    "PASS 39 placements and local STEP references, D4 orientation, 25 flex contacts and bias net map"
+    "PASS 47 placements and local STEP references, D4 orientation, 25 flex contacts and bias net map"
 )
 print(*messages, sep=chr(10))
 Path("reports/board.txt").write_text(chr(10).join(messages) + chr(10))

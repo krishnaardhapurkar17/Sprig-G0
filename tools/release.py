@@ -1,7 +1,7 @@
 """Run from the repo root. Fails before plotting on any ERC or DRC finding."""
 
 from pathlib import Path
-import sys, os, subprocess, zipfile, tempfile, shutil
+import csv, sys, os, subprocess, zipfile, tempfile, shutil
 
 
 def run(*args):
@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory() as td:
     )
     files = sorted(Path(td).iterdir())
     assert len(files) >= 12
-    with zipfile.ZipFile("fab/Sprig-C.zip", "w", zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile("fab/Sprig-D.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for f in files:
             z.write(f, f.name)
 run(
@@ -102,7 +102,44 @@ run(
     "docs/copper.pdf",
     pcb,
 )
-run("pcb", "export", "step", "--force", "-o", "docs/Sprig-C.step", pcb)
+run(
+    "pcb",
+    "export",
+    "pdf",
+    "--layers",
+    "F.Silkscreen,F.Mask,F.Courtyard,Edge.Cuts",
+    "--black-and-white",
+    "--scale",
+    "0",
+    "-o",
+    "docs/assembly.pdf",
+    pcb,
+)
+with open("fab/placement.csv") as f:
+    placed = {r["Ref"]: r for r in csv.DictReader(f)}
+with open("BOM.csv") as f, open("fab/assembly-bom.csv", "w", newline="") as out, open(
+    "fab/cpl.csv", "w", newline=""
+) as cpl:
+    b = csv.writer(out)
+    c = csv.writer(cpl)
+    b.writerow(["Comment", "Designator", "Footprint", "Manufacturer part", "Quantity"])
+    c.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
+    fitted = set()
+    for row in list(csv.reader(f))[1:]:
+        refs, qty, val, part, pkg = row
+        if pkg == "external":
+            continue
+        assert int(qty) == len(refs.split())
+        fitted.update(refs.split())
+        if pkg.startswith("Header"):
+            continue
+        b.writerow([val, ",".join(refs.split()), pkg, part, qty])
+        for ref in refs.split():
+            r = placed[ref]
+            angle = float(r["Rot"]) - (90 if r["Package"].endswith("V") else 0)
+            c.writerow([ref, r["PosX"] + "mm", r["PosY"] + "mm", "Top", angle % 360])
+    assert fitted == set(placed)
+run("pcb", "export", "step", "--force", "-o", "docs/Sprig-D.step", pcb)
 run(
     "pcb",
     "render",

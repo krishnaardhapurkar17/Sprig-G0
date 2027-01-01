@@ -1,43 +1,40 @@
-# Sprig G0 · Revision C
+# Sprig G0 · Revision D
 
-A 73 × 32 mm STM32G030 four-layer development board with USB-C power, SWD, two spare GPIOs and an independently regulated e-paper port. At boot the firmware draws the leaf test card once, removes display power and blinks the red LED.
+An 87 × 32 mm four-layer STM32G030F6P6 development board with a direct [3.1-inch GDEY031T10](https://www.good-display.com/product/426.html) connection, onboard display power, USB-C power input, SWD and UART.
 
-![KiCad populated PCB render](docs/board.png)
+![Revision D populated PCB](docs/board.png)
 
-**Release status.** KiCad 10.0.6 ERC, PCB DRC, schematic parity and a local JLCPCB rule check pass. The compiled image was exercised with simulated peripherals. No boards were fabricated, flashed or measured. The render uses local STEP models for all 39 placements. The separate glass and ribbon are outside the model.
+**Prototype release.** Local KiCad 10.0.6 ERC, both DRC configurations, parity and the six firmware simulations pass. No physical board or panel has been tested. The UC8253 initialization is derived from a related GDEQ031T10 profile. Confirm it against the [supplier sample](https://www.good-display.com/companyfile/2005.html) and the purchased flex and glass revision. Verify the bias rails and review vendor CAM before production.
 
-**Exact size unresolved.** The design brief requires a 3.2-inch E-ink panel. I could not establish a verifiable part number, mechanical drawing and drive specification for that size. Revision C is a prototype for the documented **3.1-inch Good Display GDEY031T10**. It cannot be signed off as a 3.2-inch design. The firmware profile derives from the related GDEQ031T10 and requires bench validation with the actual glass revision.
+## Inspect
 
-**Direct display connection.** J3 accepts a 25-contact, 0.30 mm flex. U3, Q1, L1, D2–D4, R6–R7 and C8–C19 implement the switched supply, positive and negative bias network and reservoir capacitors on this PCB. No adapter is used. Check contact face, pin 1 and flex thickness against the ordered panel and J3 before release. Never plug the former SPI harness into this revision.
+1. Clone or extract the entire project. Open [Sprig.kicad_pro](hardware/Sprig.kicad_pro) in KiCad 10. Keep local library tables, footprints and models alongside it. Press Alt+3 in PCB Editor or open the [assembly STEP](docs/Sprig-D.step). The external glass and ribbon are outside this model.
+2. Inspect the [schematic](docs/schematic.pdf), [four copper layers](docs/copper.pdf), [assembly drawing](docs/assembly.pdf) and [design calculations](docs/engineering.md). L2 carries GND and L3 carries always-on VDD. USB5 and EPD use the outer layers.
+3. Review the [BOM](BOM.csv), [fabrication instructions](fab/README.md), [Gerbers and drill](fab/Sprig-D.zip) and [bench procedure](docs/bring-up.md). Use only Revision D firmware with this pin map.
+4. See [ERC](reports/erc.txt), [base DRC](reports/drc.txt), [custom JLCPCB rules](reports/jlc.txt), [board checks](reports/board.txt) and [simulation results](reports/sim.txt).
 
-**3D inspection.** Extract the entire folder. Open the board in KiCad and press Alt+3. Keep [the STEP library](hardware/models) in place. The [assembled STEP export](docs/Sprig-C.step) is also available for mechanical review.
+## Operate
 
-## Inspect the design
+Power J1 with regulated 5 V. Program via J2 SWD. J4 provides USART2 at 115200 8N1. The MCU writes a 240 × 320 monochrome image using SPI1 at 1 MHz, releases the bus, removes display power and enters interrupt-driven Sleep between 25 ms ticks. The LED blinks at 1 Hz after a completed BUSY cycle or 4 Hz on error. Press SW2 after the three-second cooldown to refresh. SW1 resets the MCU.
 
-1. Clone the repository and open [Sprig.kicad_pro](hardware/Sprig.kicad_pro) with KiCad 10. Keep the local library tables and Sprig.pretty beside it. The [schematic PDF](docs/schematic.pdf) works without KiCad.
-2. In PCB Editor, highlight VBUS, VDD and EPD in turn. Inspect the [four copper layers](docs/copper.pdf) in order. In1.Cu is ground and In2.Cu is always-on 3.3 V. Press B after editing to refill all zones. Compare J3 against the [signal map](docs/engineering.md).
-3. Follow the [four-layer order settings](fab/README.md). Use the [BOM](BOM.csv), [assembly guide](docs/bring-up.md) and [fabrication archive](fab/Sprig-C.zip). The [placement export](fab/placement.csv) uses KiCad footprint origins. Check rotation and origin conventions before machine placement.
-4. Review [plane and export checks](reports/board.txt), [ERC](reports/erc.txt), [base DRC](reports/drc.txt), [JLCPCB rules](reports/jlc.txt) and [firmware tests](reports/sim.txt). These are local checks. Vendor CAM review and bench qualification are pending.
+An independent watchdog uses LSI divided by 64 and a reload of 999 for roughly two seconds at 32 kHz. A watchdog reboot leaves the display off until USER is pressed. Timed waits service the watchdog. A stalled SPI or UART transfer does not. Sleep reduces CPU activity while retaining the heartbeat. Measure system power on R8 and R9 before estimating energy use.
 
-## Build and check
+![Image reconstructed from SPI1 data writes](docs/frame.png)
 
-Run from the repository root with Python 3.11+ and Zig 0.13.0 on PATH. ZIG and KICAD_CLI may also point to the executables. The firmware has no HAL or runtime dependency.
+## Reproduce
+
+Use Python 3.11 or 3.12, Zig 0.13.0 and KiCad CLI 10.0.6. Set ZIG and KICAD_CLI to full paths if needed. Run in the repository root.
 
 ```sh
-python firmware/build.py
 python -m pip install unicorn==2.1.4 Pillow sexpdata==1.0.2
+python firmware/build.py
 python tools/sim.py
 python tools/release.py
-python tools/check_board.py
 ```
 
-The build emits [ELF](firmware/sprig.elf) and [binary](firmware/sprig.bin). The emulator runs the binary and samples MOSI on SCLK rising edges. The image below is reconstructed from the transmitted bytes. Its clock and BUSY responses are synthetic. The test cannot check physical timing, waveforms, glass orientation or regulator behavior.
+The [ELF](firmware/sprig.elf) and [binary](firmware/sprig.bin) are included. Unicorn runs the linked code using simulated status registers, GPIO inputs and wakeups. The tests verify byte order, image hash, power shutdown, LED cadence, button behavior and watchdog reset handling. They cannot establish actual peripheral timing, current or optical performance.
 
-![Captured display data](docs/frame.png)
+The editable CAD files are authoritative. The release script refills and saves copper, checks ERC and DRC, plots fabrication and assembly files, creates the render and STEP, and verifies the results. The separate NumPy layout generator in tools/design.py overwrites manual CAD edits. Use it only in a disposable checkout followed by the release script. See [model credits](hardware/models/README.md).
 
-The release script uses KiCad 10 CLI to refill and save the board, run ERC and DRC with schematic parity, then regenerate PDFs, STEP, render, Gerbers, drills and placement. It checks the inner fills, layer order, drill counts and display connections automatically.
-
-The editable KiCad files are the release source. Only for a fresh layout reconstruction, run `python tools/design.py` with NumPy in a separate checkout, then run `python tools/release.py`. Reconstruction overwrites manual CAD edits. Review the resulting changes before use. Each local footprint references a model under ${KIPRJMOD}/models. See [model provenance](hardware/models/README.md).
-
-See [engineering notes](docs/engineering.md) for reference design attribution and [bring-up](docs/bring-up.md) for wiring, programming and fault isolation.
+[GitHub Actions](.github/workflows/verify.yml) checks pushes to main and pull requests. A rev-* tag also publishes a prototype release after successful checks. Regenerate the outputs locally and review them before tagging.
 
