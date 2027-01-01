@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install compiler and simulator
@@ -36,7 +36,7 @@ jobs:
           run_kicad sch erc --exit-code-violations -o reports/erc.txt hardware/Sprig.kicad_sch
           run_kicad pcb drc --refill-zones --schematic-parity --all-track-errors --exit-code-violations -o reports/drc.txt /check/base/Sprig.kicad_pcb
           run_kicad pcb drc --refill-zones --schematic-parity --all-track-errors --exit-code-violations -o reports/jlc.txt hardware/Sprig.kicad_pcb
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: sprig-verified
           path: |
@@ -52,8 +52,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
         with:
           name: sprig-verified
           path: verified
