@@ -36,15 +36,15 @@ part(
     (9, 28.6),
     (48, 60),
     "USB4125",
-    "CC1 VBUS GND CC2 VBUS GND GND",
+    "CC1 USB5 GND CC2 USB5 GND GND",
     "CC1 VBUS GND CC2 VBUS GND Shield",
     "passive power_out power_out passive passive passive passive",
     (-6.7, -4),
 )
 for i, (pos, s, ns) in enumerate(
     [
-        ((9, 13), (147, 55), "VBUS GND VBUS - VDD"),
-        ((20, 25), (147, 112), "VBUS GND ENABLE - EPD"),
+        ((9, 13), (147, 55), "VIN_M GND VIN_M - VDD"),
+        ((20, 25), (147, 112), "VIN_E GND ENABLE - EPD"),
     ],
     2,
 ):
@@ -67,14 +67,14 @@ part(
     (26, 13),
     (293, 78),
     "TSSOP20",
-    "- - - VDD GND NRST LED ENABLE PA2 PA3 BUSY RST DC CS - MOSI CLK SWDIO SWCLK -",
+    "- - USER VDD GND NRST LED ENABLE PA2 PA3 BUSY CLK DC MOSI - CS RST SWDIO SWCLK -",
     "PB7/PB8 PB9/PC14 PC15 VDD/VDDA VSS/VSSA NRST PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0/1/2/PA8 PA11 PA12 PA13 PA14/BOOT0 PB3/4/5/6",
     "bidirectional bidirectional bidirectional power_in power_in bidirectional output output bidirectional bidirectional input output output output bidirectional output output bidirectional input bidirectional",
     (0, -4.7),
 )
 for r, v, x, y, s, n, vert in [
     ("J2", "SWD", 21, 2.5, (362, 65), "NRST VDD GND SWDIO SWCLK", False),
-    ("J4", "GPIO", 24, 29, (361, 121), "PA2 PA3 GND VDD", False),
+    ("J4", "UART2", 24, 29, (369, 116), "PA2 PA3 GND VDD", False),
 ]:
     k = len(n.split())
     part(
@@ -113,16 +113,16 @@ def chip(r, v, x, y, s, n, vert=False, lab=(0, -1.65)):
     )
 
 
-chip("R1", "5k1", 7.9, 21.6, (48, 95), "GND CC1", True, (-2.3, 0))
-chip("R2", "5k1", 10.1, 21.6, (48, 114), "GND CC2", True, (2.3, 0))
-chip("C1", "2u2", 5, 13, (100, 55), "VBUS GND", True, (-2.1, 0))
+chip("R1", "5k1", 7.9, 21.6, (48, 95), "GND CC1", True, (-1.6, -2.1))
+chip("R2", "5k1", 10.1, 21.6, (48, 114), "GND CC2", True, (1.6, -1.88))
+chip("C1", "2u2", 5, 13, (106, 55), "VIN_M GND", True, (-2.1, 0))
 chip("C2", "4u7", 13, 13, (197, 55), "VDD GND", True, (2.1, 0))
-chip("C3", "2u2", 16, 25, (100, 112), "VBUS GND", True, (0, -2.55))
+chip("C3", "2u2", 16, 25, (106, 112), "VIN_E GND", True, (0, -2.55))
 chip("C4", "4u7", 24, 24, (197, 112), "EPD GND", True, (2.25, 0))
-chip("R3", "100k", 19, 29, (147, 142), "GND ENABLE", False, (0, 1.6))
+chip("R3", "100k", 20, 29, (147, 142), "GND ENABLE", False, (0, 1.6))
 chip("C5", "100n", 20, 12.65, (249, 126), "VDD GND", True, (-2.35, 0))
 chip("C6", "4u7", 17.5, 10, (298, 126), "VDD GND", True, (-2.25, 0))
-chip("C7", "100n", 17.3, 15.4, (350, 153), "NRST GND", True, (-2.35, 0))
+chip("C7", "100n", 17.3, 15.4, (324, 132), "NRST GND", True, (-2.35, 0))
 chip("R4", "1k", 17, 19.8, (96, 195), "ANODE LED")
 chip("D1", "RED", 12, 18.4, (149, 195), "GND ANODE")
 chip("R5", "100k", 36, 24, (362, 214), "CS EPD", True, (-2.3, 0))
@@ -145,7 +145,7 @@ part(
     "Q1",
     "Si1308EDL",
     "Vishay Si1308EDL-T1-GE3",
-    (51, 25),
+    (57, 25),
     (467, 79),
     "SC70",
     "GDR RESE SW",
@@ -157,19 +157,19 @@ part(
     "L1",
     "10uH",
     "Bourns SRN4018-100M",
-    (50, 20),
+    (53, 20),
     (466, 42),
     "SRN4018",
     "EPD SW",
     "1 2",
     label=(0, -2.95),
 )
-chip("R6", "10k", 46, 25, (465, 111), "GDR GND", False, (0, 1.6))
+chip("R6", "10k", 52, 25, (465, 111), "GDR GND", False, (0, 1.6))
 part(
     "R7",
     "0R47",
     "Yageo RL1206FR-070R47L",
-    (51, 29),
+    (57, 29),
     (516, 111),
     "R1206",
     "RESE GND",
@@ -177,7 +177,7 @@ part(
     label=(0, 1.65),
 )
 for i, (x, y, n) in enumerate(
-    [(61, 25, "FLY PREVGL"), (61, 29, "GND FLY"), (56, 20, "PREVGH SW")], 2
+    [(66, 25, "FLY PREVGL"), (65, 29, "GND FLY"), (59, 20, "PREVGH SW")], 2
 ):
     part(
         "D" + str(i),
@@ -192,11 +192,11 @@ for i, (x, y, n) in enumerate(
     )
 for i, (x, y, n) in enumerate(
     [
-        (56, 25, "SW FLY"),
+        (61.1, 25, "SW FLY"),
         (44, 20, "EPD GND"),
-        (62, 20, "PREVGH GND"),
-        (66, 24, "VGL GND"),
-        (66, 28, "VGH GND"),
+        (64, 20, "PREVGH GND"),
+        (71, 24, "VGL GND"),
+        (70.15, 28, "VGH GND"),
         (58, 12.8, "EPD GND"),
         (59, 10, "CORE GND"),
         (55, 10, "VPP GND"),
@@ -221,7 +221,101 @@ for i, (x, y, n) in enumerate(
     )
 
 
+# Protected input, independent 5 V measurement links and human interface.
+part(
+    "F1",
+    "PTC 250mA",
+    "Littelfuse 1206L025YR",
+    (-1, 24),
+    (52, 290),
+    "F1206",
+    "USB5 VBUS",
+    "IN OUT",
+    "passive power_out",
+    (0, 1.8),
+)
+for i, x, y, n in [(5, 1, 20, "USB5"), (6, 4.5, 22, "CC1"), (7, 13.5, 22, "CC2")]:
+    part(
+        f"D{i}",
+        "ESD 5V",
+        "Nexperia PESD5V0S1BA",
+        (x, y),
+        (52 + (i - 5) * 54, 320),
+        "ESD323",
+        ("GND CC1" if i == 6 else n + " GND"),
+        "1 2",
+        label=(0, -1.55),
+    )
+for i, x, y, n in [(8, 3, 9, "VIN_M"), (9, 16.3, 29, "VIN_E")]:
+    part(
+        f"R{i}",
+        "0R",
+        "Yageo RC0805JR-070RL",
+        (x, y),
+        (110 + (i - 8) * 54, 290),
+        "R0805",
+        "VBUS " + n,
+        "IN OUT",
+        "passive power_out",
+        (0, 1.65),
+    )
+for i, x, n in [(1, 8, "NRST"), (2, 16, "USER")]:
+    part(
+        f"SW{i}",
+        "RESET" if i == 1 else "USER",
+        "C&K KMR221GLFS",
+        (-7, x),
+        (255 + (i - 1) * 60, 290),
+        "KMR2",
+        n + " GND",
+        "1 2",
+        label=(0, 2.35),
+    )
+for i, (x, y, n) in enumerate(
+    [
+        (-4, 21, "VBUS"),
+        (13, 7.6, "VDD"),
+        (28, 22, "EPD"),
+        (-8, 22, "GND"),
+        (49, 28, "GND"),
+        (20, 7, "NRST"),
+        (34, 20, "CLK"),
+        (34, 9, "MOSI"),
+        (31, 20, "BUSY"),
+        (47, 23, "GDR"),
+        (52.3, 28, "RESE"),
+        (67.2, 21.3, "PREVGH"),
+        (70.5, 21, "PREVGL"),
+        (52, 5, "VCOM"),
+    ],
+    1,
+):
+    part(
+        f"TP{i}",
+        n,
+        "PCB copper",
+        (x, y),
+        (55 + 62 * ((i - 1) % 7), 355 + 29 * ((i - 1) // 7)),
+        "Probe",
+        n,
+        "TP",
+        label=(0, 1.42),
+    )
+
+
 def pads(fp):
+    if fp == "Probe":
+        return [("1", 0, 0, 1, 1, 0)]
+    if fp == "KMR2":
+        return [
+            (str(i), x, y, 0.9, 1, 0)
+            for i, y in enumerate([-0.8, 0.8], 1)
+            for x in [-2.05, 2.05]
+        ]
+    if fp == "ESD323":
+        return [(str(i), x, 0, 0.85, 1, 0) for i, x in enumerate([-1.05, 1.05], 1)]
+    if fp == "F1206":
+        fp = "R1206"
     if fp == "FH26":
         return [
             (
@@ -303,10 +397,18 @@ def pads(fp):
 with open("BOM.csv", "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(["References", "Quantity", "Value", "Manufacturer and MPN", "Package"])
-    for m in dict.fromkeys(p[1] for p in P.values()):
+    for m in dict.fromkeys(p[1] for p in P.values() if p[4] != "Probe"):
         refs = [r for r, p in P.items() if p[1] == m]
         p = P[refs[0]]
-        w.writerow([" ".join(refs), len(refs), p[0], m, p[4].removesuffix("V")])
+        w.writerow(
+            [
+                " ".join(refs),
+                len(refs),
+                ("KMR221GLFS" if p[4] == "KMR2" else p[0]),
+                m,
+                p[4].removesuffix("V"),
+            ]
+        )
     w.writerow(["LCD1", 1, "3.1 inch UC8253", "Good Display GDEY031T10", "external"])
 for kind, uri in [("sym", "Sprig.kicad_sym"), ("fp", "Sprig.pretty")]:
     (H / (kind + "-lib-table")).write_text(
@@ -355,6 +457,29 @@ note(
 )
 
 
+note("09    Input protection    /    open R8 or R9 for branch current", 25, 269)
+note("10    Controls    /    active low", 230, 269)
+note("11    Probe map    /    TP4 and TP5 ground", 25, 337)
+note("SPI1  PA5 / PA7    |    USART2  PA2 / PA3    |    USER  PC15", 230, 314, 1.6)
+note("3.1 inch GDEY031T10    /    direct FPC", 421, 314, 1.6)
+for x1, y1, x2, y2 in [
+    (19, 30, 80, 150),
+    (86, 30, 224, 83),
+    (86, 85, 224, 151),
+    (228, 30, 402, 142),
+    (19, 161, 220, 217),
+    (226, 145, 401, 260),
+    (410, 16, 568, 129),
+    (410, 134, 568, 258),
+    (19, 263, 218, 332),
+    (224, 263, 403, 332),
+    (19, 333, 465, 395),
+]:
+    sch.append(
+        f'(rectangle(start {x1} {y1})(end {x2} {y2})(stroke(width 0.25)(type default))(fill(type none))(uuid {uid(str(x1)+":"+str(y1))}))'
+    )
+
+
 def line(a, b, c, d):
     return f"(polyline(pts(xy {a} {b})(xy {c} {d}))(stroke(width 0.3)(type default))(fill(type none)))"
 
@@ -367,6 +492,14 @@ for ref, (val, mp, xy, (x, y), fp, nets, names, types, lab) in P.items():
         if small
         else val.replace(" ", "_")
     )
+    if fp == "Probe":
+        name = "TestPoint"
+    if fp == "KMR2":
+        name = "Push"
+    if fp == "ESD323":
+        name = "TVS"
+    if ref in ("R8", "R9"):
+        name = "Link"
     ids = list(dict.fromkeys(p[0] for p in pads(fp)))
     assert len(ids) == len(nets) == len(names)
     h = 2.54 if small else (len(ids) + 1) // 2 * 2.54 + 1.27
@@ -390,6 +523,27 @@ for ref, (val, mp, xy, (x, y), fp, nets, names, types, lab) in P.items():
                 + line(0, 1.5, -1, 2.5)
                 + line(1, 1.5, 0, 2.5)
             )
+    if name == "TestPoint":
+        body = (
+            line(-11.43, 0, -2, 0)
+            + "(circle(center 0 0)(radius 2)(stroke(width 0.3)(type default))(fill(type none)))"
+        )
+    if name == "Push":
+        body = (
+            line(-2.54, 0, -1.6, 0)
+            + line(1.6, 0, 2.54, 0)
+            + line(-1.6, 0, 1.6, 1.5)
+            + line(0, 1.6, 0, 2.4)
+        )
+    if name == "TVS":
+        body = (
+            line(-2.54, 0, 2.54, 0)
+            + "".join(
+                line(x, 1.4, x, -1.4) + line(x, 1.4, 0, 0) + line(x, -1.4, 0, 0)
+                for x in [-1.6, 1.6]
+            )
+            + line(0, -1.4, 0, 1.4)
+        )
     if name == "Schottky":
         body = (
             line(-2.54, 0, 2.54, 0)
@@ -429,6 +583,8 @@ for ref, (val, mp, xy, (x, y), fp, nets, names, types, lab) in P.items():
         f'{hide}(in_bom yes)(on_board yes)(property "Reference" "{ref[0]}"(at 0 {h+2} 0){fx()})(property "Value" "{name}"(at 0 {-h-2} 0){fx()})(symbol "{name}_1_1"{body}{pins})'
     )
     ins = f'(symbol(lib_id "Sprig:{name}")(at {x} {y} 0)(unit 1)(in_bom yes)(on_board yes)(uuid {uid(ref)})(property "Reference" "{ref}"(at {x} {y-h-2} 0){fx()})(property "Value" "{val}"(at {x} {y+h+2} 0){fx()})(property "Footprint" "Sprig:{fp}"(at {x} {y} 0){fx(1,"(hide yes)")})'
+    if fp == "Probe":
+        ins = ins.replace("(in_bom yes)", "(in_bom no)")
     sch.append(
         ins
         + "".join(f'(pin "{k}"(uuid {uid(ref+k+"p")}))' for k in ids)
@@ -444,7 +600,7 @@ def lib(pre):
     '(kicad_symbol_lib(version 20231120)(generator "sprig")' + lib("") + ")"
 )
 (H / "Sprig.kicad_sch").write_text(
-    f'(kicad_sch(version 20231120)(generator "sprig")(uuid {root})(paper "A2")(title_block(title "Sprig G0 | USB powered EPD controller")(rev "C"))(lib_symbols{lib("Sprig:")})\n'
+    f'(kicad_sch(version 20231120)(generator "sprig")(uuid {root})(paper "A2")(title_block(title "Sprig G0 | USB powered EPD controller")(rev "D"))(lib_symbols{lib("Sprig:")})\n'
     + "\n".join(sch)
     + '(sheet_instances(path "/"(page "1"))))'
 )
@@ -461,7 +617,9 @@ j["board"]["design_settings"]["rules"].update(
     min_text_thickness=0.12,
     min_hole_clearance=0.25,
 )
-pro.write_text(json.dumps(j, indent=2))
+pro.write_text(
+    json.dumps(j, indent=2).replace('"sch_revision": "C"', '"sch_revision": "D"')
+)
 N = {
     n: i + 1
     for i, n in enumerate(sorted({n for p in P.values() for n in p[5]} - {"-"}))
@@ -492,14 +650,14 @@ def net(n):
 
 B = (
     [
-        """(kicad_pcb(version 20240108)(generator "sprig")(general(thickness 1.6))(paper "A4")(title_block(title "Sprig G0")(rev "C")(comment 1 "JLC04161H-7628 / 4L / 1.6 mm"))
+        """(kicad_pcb(version 20240108)(generator "sprig")(general(thickness 1.6))(paper "A4")(title_block(title "Sprig G0")(rev "D")(comment 1 "JLC04161H-7628 / 4L / 1.6 mm"))
 (layers(0 "F.Cu" signal)(1 "In1.Cu" power)(2 "In2.Cu" power)(31 "B.Cu" signal)(35 "F.Paste" user)(36 "B.SilkS" user)(37 "F.SilkS" user)(38 "B.Mask" user)(39 "F.Mask" user)(44 "Edge.Cuts" user)(46 "B.CrtYd" user)(47 "F.CrtYd" user)(49 "F.Fab" user))
 (setup(stackup(layer "F.SilkS"(type "Top Silk Screen"))(layer "F.Mask"(type "Top Solder Mask")(thickness 0.0069))(layer "F.Cu"(type "copper")(thickness 0.035))(layer "dielectric 1"(type "prepreg")(thickness 0.2104)(material "FR4 7628")(epsilon_r 4.4)(loss_tangent 0.02))
 (layer "In1.Cu"(type "copper")(thickness 0.0152))
 (layer "dielectric 2"(type "core")(thickness 1.065)(material "FR4")(epsilon_r 4.4)(loss_tangent 0.02))
 (layer "In2.Cu"(type "copper")(thickness 0.0152))
 (layer "dielectric 3"(type "prepreg")(thickness 0.2104)(material "FR4 7628")(epsilon_r 4.4)(loss_tangent 0.02))(layer "B.Cu"(type "copper")(thickness 0.035))(layer "B.Mask"(type "Bottom Solder Mask")(thickness 0.0069))(layer "B.SilkS"(type "Bottom Silk Screen"))(copper_finish "ENIG"))(pad_to_mask_clearance 0))
-(gr_rect(start 100 80)(end 173 112)(stroke(width 0.05)(type default))(fill none)(layer "Edge.Cuts"))"""
+(gr_rect(start 86 80)(end 173 112)(stroke(width 0.05)(type default))(fill none)(layer "Edge.Cuts"))"""
     ]
     + [net(n) for n in N]
 )
@@ -514,23 +672,40 @@ def silk(t, x, y, z=0.85, angle=0):
 
 
 silk("SPRIG  /  G0", 9, 3, 1.45)
-silk("REV C   +   4L", 9, 5.5)
+silk("REV D   +   4L", 9, 5.5)
 silk("RST   V   G   IO  CK", 26, 4.9)
-silk("A2  A3   G    V", 27.8, 26.7)
+silk("TX  RX   G    V", 27.8, 26.7)
 silk("5V", 2.2, 28)
 silk("K", 9.5, 18.3)
 silk("SWD", 36, 2.5)
 silk("3V3 OUT", 36, 29, 1)
 silk("EPD  /  25", 68, 6)
 silk("1", 71.8, 18.6)
-silk("BIAS", 42, 29)
+silk("BIAS", 45, 30)
 silk("UC8253", 46, 3, 1.2)
 silk("0.30 mm", 68, 3)
-for x, y in [(58.45, 25), (58.45, 29), (58.9, 20)]:
+for x, y in [(63.6, 23.5), (62, 31), (61.9, 20)]:
     silk("K", x, y)
+silk("RESET", -7, 5.3)
+silk("USER", -7, 13.3)
+silk("UART", 29.8, 24.9)
+silk("HV", 47, 6)
 ob = []
+for x, y in [(-10, 3.5), (-10, 28.5), (41, 4), (41, 27)]:
+    B.append(
+        f'(gr_circle(center {100+x} {80+y})(end {101.35+x} {80+y})(stroke(width 0.05)(type default))(fill none)(layer "Edge.Cuts"))'
+    )
+    ob.append(("hole", x, y, 3.45, 3.45, True))
+for x, y in [(-1, 3), (-2, 29), (49, 8)]:
+    for layer, radius in [("F.Cu", 0.5), ("F.Mask", 1)]:
+        B.append(
+            f'(gr_circle(center {100+x} {80+y})(end {100+x+radius-.025} {80+y})(stroke(width 0.05)(type default))(fill solid)(layer "{layer}"))'
+        )
+    ob.append(("fid", x, y, 2, 2, True))
 for r, (v, m, (x, y), s, f, ns, _, _, (lx, ly)) in P.items():
     ps = pads(f)
+    if f == "KMR2":
+        ns = [ns[0]] * 2 + [ns[1]] * 2
     dims = {
         "FH26": (-2.6, -5.2, 2.6, 5.2),
         "SC70": (-1.6, -1.25, 1.6, 1.25),
@@ -542,6 +717,12 @@ for r, (v, m, (x, y), s, f, ns, _, _, (lx, ly)) in P.items():
         "TSSOP20": (-4.25, -3.65, 4.25, 3.65),
         "SOT23_5": (-2, -1.8, 2, 1.8),
     }
+    dims.update(
+        Probe=(-0.7, -0.7, 0.7, 0.7),
+        KMR2=(-2.8, -1.7, 2.8, 1.7),
+        ESD323=(-1.7, -0.9, 1.7, 0.9),
+        F1206=(-2.35, -1.2, 2.35, 1.2),
+    )
     a, b, c, d = dims.get(
         f,
         (
@@ -579,15 +760,28 @@ for r, (v, m, (x, y), s, f, ns, _, _, (lx, ly)) in P.items():
                 if dr
                 else '(layers "F.Cu" "F.Paste" "F.Mask")'
             )
+            if f == "Probe":
+                ty = "smd circle"
+                ls = '(layers "F.Cu" "F.Mask")'
             t += f'\n(pad "{k}" {ty}(at {u} {w} {rot})(size {h} {g}){ls}{net(n) if board else ""})'
+        if f == "Probe":
+            return (
+                t.replace(
+                    "(attr smd)", "(attr smd exclude_from_pos_files exclude_from_bom)"
+                )
+                + ")"
+            )
         prefix = {
+            "KMR2": "SW_Push_1P1T_NO_CK_KMR2",
+            "ESD323": "D_SOD-323",
+            "F1206": "Fuse_1206",
             "FH26": "Hirose",
             "USB4125": "USB_C",
             "SRN4018": "L_Bourns",
             "SC70": "SOT-323",
             "SOT23_5": "SOT-23-5",
             "TSSOP20": "TSSOP",
-            "SOD123": "D_SOD",
+            "SOD123": "D_SOD-123",
             "Header5": "PinHeader_1x05",
             "Header4": "PinHeader_1x04",
         }.get(f, f.rstrip("V").replace("0805", "_0805").replace("1206", "_1206"))
@@ -642,7 +836,13 @@ def seg(n, a, b, w, z=0):
 points = {n: [pt(x, y) for k, x, y, *_ in ob if k == n] for n in N}
 for n, x, y, w, h, dr in ob.copy():
     if n == "GND" and not dr:
-        if x > 40:
+        if x in (2.05, 3.45, 14.55, -9.05, -4.95, -8, 49):
+            u, v = x, y + 1.3
+        elif x == 65 and y == 20:
+            u, v = 65, 18.85
+        elif x in (72, 71.6, 63.35):
+            u, v = x - 1.25 if x == 63.35 else x, y - 1.65
+        elif x > 40:
             if x > 67.5:
                 u, v = (71.6 if x > 69 else 66.0), y if x > 69 else 16.9
             elif y in (5, 11):
@@ -664,7 +864,7 @@ for n, x, y, w, h, dr in ob.copy():
                 7.9: (7, 20.6),
                 10.1: (11, 20.6),
                 16: (15, 26),
-                18: (17, 29),
+                19: (19, 27.65),
                 18.85: (17.7, 25),
                 24: (25.2, 25),
                 6.25: (6.25, 26.8),
@@ -740,53 +940,18 @@ path(
 )
 via("VDD", 18.7, 11.65)
 
-# Straight display bus referenced to L2. Rear flex contacts escape
-# underneath, with the layer changes separated along the bus.
-path("CLK", 0.22, (29.2, 12.025), (31, 12.025), (32.575, 13.6), (48, 13.6))
-via("CLK", 48, 13.6)
-path("CLK", 0.2, (48, 13.6), (49.4, 15), (53, 15), layer=1)
-path(
-    "MOSI",
-    0.22,
-    (29.2, 12.675),
-    (30.95, 12.675),
-    (32.575, 14.3),
-    (50, 14.3),
-    (50.4, 14.7),
-    (54, 14.7),
-)
-path(
-    "CS",
-    0.22,
-    (29.2, 13.975),
-    (31, 13.975),
-    (31.975, 14.95),
-    (36, 14.95),
-    (49, 14.95),
-    (49.35, 15.3),
-    (54, 15.3),
-)
-via("CS", 36, 14.95)
-path("CS", 0.22, (36, 14.95), (36, 21.7), layer=1)
-via("CS", 36, 21.7)
-seg("CS", (36, 21.7), (36, 23), 0.22)
-path("DC", 0.22, (29.2, 14.625), (30.95, 14.625), (31.925, 15.6), (46, 15.6))
-via("DC", 46, 15.6)
-seg("DC", (46, 15.6), (53, 15.6), 0.2, 1)
-path(
-    "RST",
-    0.22,
-    (29.2, 15.275),
-    (30.9, 15.275),
-    (31.875, 16.25),
-    (49, 16.25),
-    (49.35, 15.9),
-    (54, 15.9),
-)
-path("BUSY", 0.22, (29.2, 15.925), (30.85, 15.925), (31.825, 16.9), (49, 16.9))
-via("BUSY", 49, 16.9)
-path("BUSY", 0.2, (49, 16.9), (49.7, 16.2), (53, 16.2), layer=1)
-
+# Parallel SPI and control fanout with the rear J3 contacts on B.Cu.
+for n, y in [
+    ("RST", 12.025),
+    ("CS", 12.675),
+    ("MOSI", 13.975),
+    ("DC", 14.625),
+    ("CLK", 15.275),
+    ("BUSY", 15.925),
+]:
+    path(n, 0.22, (29.2, y), (31, y))
+    points[n][0] = pt(31, y)
+path("VDD", 0.35, (13, 7.6), (14.4, 9), (17.5, 9))
 # Ground stitching along board edges and near the converter return.
 for x, y in [
     (2, 2),
@@ -797,33 +962,36 @@ for x, y in [
     (50, 2),
     (59, 2),
     (70, 2),
-    (2, 10),
-    (2, 20),
+    (1, 11),
+    (-2, 19),
     (2, 30),
-    (15, 30),
+    (15, 31),
     (33, 30),
     (41, 30),
     (47, 30),
-    (56, 30),
-    (70, 30),
+    (50, 31),
+    (67, 31),
     (34, 11),
     (40, 11),
     (40, 18.5),
     (46, 18),
-    (56.5, 22),
-    (57, 27.5),
-    (63, 22),
+    (50, 22),
+    (54, 27.5),
+    (62, 22),
 ]:
     via("GND", x, y)
 # Local switching loop, sense pair and rectifier. The cathode of D4
 # faces C10, shortening the unrectified trace from L1 to its anode.
-path("SW", 0.50, (51.525, 20), (54.35, 20), (54.35, 24.8), (54.55, 25))
-path("SW", 0.50, (51.525, 20), (51.525, 24.575), (51.95, 25))
-path("PREVGH", 0.4, (57.65, 20), (61, 20))
-path("RESE", 0.36, (50.05, 25.65), (49.55, 26.15), (49.55, 29))
-seg("RESE", (50.05, 25.65), (51.15, 25.65), 0.22)
-via("RESE", 51.15, 25.65)
-path("RESE", 0.22, (51.15, 25.65), (58.8, 18), (68.6, 18), layer=1)
+path("SW", 0.50, (54.525, 20), (57.35, 20), (57.35, 23.9), (58.45, 25), (59.65, 25))
+path("SW", 0.50, (57.95, 25), (58.45, 25))
+path("PREVGH", 0.40, (60.65, 20), (63, 20))
+points["PREVGH"].remove(pt(60.65, 20))
+path("RESE", 0.42, (56.05, 25.65), (55.55, 26.15), (55.55, 29))
+points["RESE"].remove(pt(56.05, 25.65))
+path("RESE", 0.22, (55.55, 29), (55.55, 30.5))
+via("RESE", 55.55, 30.5)
+path("RESE", 0.22, (55.55, 30.5), (68.05, 18), (68.6, 18), layer=1)
+points["RESE"] = [pt(55.55, 29), pt(52.3, 28)]
 path("PREVGL", 0.24, (59, 3), (60.35, 3))
 via("PREVGL", 60.35, 3)
 path("PREVGL", 0.22, (60.35, 3), (60.35, 3.75), (68.6, 12), layer=1)
@@ -831,18 +999,14 @@ points["PREVGL"].remove(pt(59, 3))
 # Both CC resistors are immediately above the receptacle.
 for rail, contact, end in [("CC1", 8.5, 7.9), ("CC2", 9.5, 10.1)]:
     path(rail, 0.22, (contact, 25.52), (contact, 24.1), (end, 23.5), (end, 22.6))
-# Take the gate control around L1. Use the back only for the
-# short crossover of the display feed and return to L1 copper.
-path("GDR", 0.22, (45, 25), (45, 23.75), (47.5, 23.75), (49.45, 23.75), (50.05, 24.35))
-via("GDR", 47.5, 23.75)
-seg("GDR", (47.5, 23.75), (47.5, 17.65), 0.22, 1)
-via("GDR", 47.5, 17.65)
-path("GDR", 0.22, (47.5, 17.65), (52.25, 17.65), (52.9, 18.3), (66.3, 18.3))
+for rail in ("CC1", "CC2"):
+    points[rail].pop(0)
+points["NRST"].remove(pt(21, 2.5))
 stamps = {}
 
 
 def route(n, start, goals, w):
-    grid = np.zeros((3, 731, 321), bool)
+    grid = np.zeros((3, 871, 321), bool)
     grid[:, :8] = grid[:, -8:] = grid[:, :, :8] = grid[:, :, -8:] = True
     grid[2, :10] = grid[2, -10:] = grid[2, :, :10] = grid[2, :, -10:] = True
     for k, x, y, h, g, kind in ob:
@@ -866,7 +1030,10 @@ def route(n, start, goals, w):
                 dy = np.maximum(0, abs(np.arange(-b, b + 1) - Y) / S - g / 2)
                 stamps[key] = a, b, dx[:, None] ** 2 + dy**2 < r * r
             a, b, mask = stamps[key]
-            grid[z, i - a : i + a + 1, j - b : j + b + 1] |= mask
+            i += 140
+            l, r = max(0, i - a), min(871, i + a + 1)
+            t, bm = max(0, j - b), min(321, j + b + 1)
+            grid[z, l:r, t:bm] |= mask[l - i + a : r - i + a, t - j + b : bm - j + b]
     sx, sy = start
     tx, ty = min(goals, key=lambda a: math.dist(a, start))
     zz = int(start in escapes)
@@ -893,7 +1060,7 @@ def route(n, start, goals, w):
         ]:
             jump = a == b == 0
             i, j, q = x + a, y + b, z ^ int(jump)
-            if grid[2 if jump else q, i, j]:
+            if grid[2 if jump else q, i + 140, j]:
                 continue
             nc = cost + (
                 720
@@ -946,23 +1113,29 @@ seg("NRST", (26, 12.925), (21, 7.925), 0.22, 1)
 seg("NRST", (21, 7.925), (21, 2.5), 0.22, 1)
 for (
     n
-) in "FLY VGH VGL VCOM VSL VPP VSH CORE PREVGH PREVGL VBUS EPD SWDIO SWCLK ANODE NRST ENABLE PA3 PA2".split():
-    if n == "PREVGH":
-        todo = [pt(61, 20), pt(69.3, 12.6)]
-    elif n == "NRST":
-        todo = [points[n][0], points[n][-1]]
-    else:
-        todo = points[n].copy()
+) in "CC1 CC2 USB5 VBUS VIN_M VIN_E GDR FLY VGH VGL VCOM VSL VPP VSH CORE PREVGH PREVGL RESE EPD CLK DC BUSY MOSI CS RST SWDIO SWCLK ANODE NRST ENABLE PA3 PA2 USER".split():
+    todo = points[n].copy()
+    if n in ("CLK", "MOSI", "BUSY", "DC", "CS", "RST"):
+        todo = [todo[0], todo[-1]] + todo[1:-1]
     todo.sort(key=lambda a: a in escapes)
     tree = {todo.pop(0)}
     while todo:
         p = (
-            todo[-1]
-            if n == "CS"
+            todo[0]
+            if n in ("CLK", "MOSI", "BUSY", "DC", "CS", "RST")
             else min(todo, key=lambda a: min(math.dist(a, b) for b in tree))
         )
         todo.remove(p)
-        width = dict(VBUS=0.5, EPD=0.46, SW=0.5, FLY=0.42, RESE=0.32).get(n, 0.22)
+        width = dict(
+            USB5=0.45,
+            VIN_M=0.45,
+            VIN_E=0.45,
+            VBUS=0.5,
+            EPD=0.46,
+            SW=0.5,
+            FLY=0.42,
+            RESE=0.22,
+        ).get(n, 0.22)
         if n not in ("SW", "FLY") and (p[0] > 510 or max(t[0] for t in tree) > 510):
             width = 0.20
         tree.update(route(n, p, tree, width))
@@ -975,6 +1148,6 @@ for layer, rail in [
     ("B.Cu", "GND"),
 ]:
     B.append(
-        f'(zone (net {N[rail]})(net_name "/{rail}")(layer "{layer}")(hatch edge 0.5)(connect_pads yes(clearance 0.25))(min_thickness 0.20)(fill yes(thermal_gap 0.3)(thermal_bridge_width 0.4))(polygon(pts(xy 100 80)(xy 173 80)(xy 173 112)(xy 100 112))))'
+        f'(zone (net {N[rail]})(net_name "/{rail}")(layer "{layer}")(hatch edge 0.5)(connect_pads yes(clearance 0.25))(min_thickness 0.20)(fill yes(thermal_gap 0.3)(thermal_bridge_width 0.4))(polygon(pts(xy 86 80)(xy 173 80)(xy 173 112)(xy 86 112))))'
     )
 save()
