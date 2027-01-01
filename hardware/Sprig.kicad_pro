@@ -240,7 +240,7 @@
       "internal_id": "",
       "mfg": "",
       "mpn": "",
-      "sch_revision": ""
+      "sch_revision": "C"
     },
     "layer_pairs": [],
     "layer_presets": [],
@@ -661,13 +661,18 @@
       {
         "filename": "Sprig.kicad_sch",
         "name": "Sprig",
-        "uuid": "00000000-0000-0000-0000-000000000000"
+        "uuid": "bf5d08aa-97c5-572e-aa40-ea5069cca807"
       }
     ],
     "used_designators": "",
     "variants": []
   },
-  "sheets": [],
+  "sheets": [
+    [
+      "bf5d08aa-97c5-572e-aa40-ea5069cca807",
+      "Sprig"
+    ]
+  ],
   "text_variables": {},
   "tuning_profiles": {
     "meta": {
